@@ -2,6 +2,7 @@ package tech.auricvex.spectro
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -50,6 +51,18 @@ class ConfigTest {
                 }
             }
         assertTrue(error.detail.contains("http"))
+    }
+
+    @Test
+    fun `an unparseable endpoint fails as invalid config`() {
+        val error =
+            assertThrows(SpectroError.InvalidConfig::class.java) {
+                spectroConfig {
+                    serviceName = "s"
+                    endpoint = "::::"
+                }
+            }
+        assertTrue(error.detail.contains("endpoint"))
     }
 
     @Test
@@ -277,5 +290,109 @@ class ConfigTest {
                     redactionMode = RedactionMode.parse("strict")
                 }.build()
         assertEquals(RedactionMode.STRICT, config.redactionMode)
+    }
+
+    @Test
+    fun `a relay section loads its base URL when the builder supplies a provider`(
+        @TempDir dir: File,
+    ) {
+        val file = File(dir, "spectro.toml")
+        file.writeText(
+            """
+            [service]
+            name = "s"
+
+            [relay]
+            base_url = "https://hub.auricvex.tech"
+            """.trimIndent(),
+        )
+        val config =
+            ConfigBuilder()
+                .fromFile(file.absolutePath)
+                .apply {
+                    relay { tokenProvider = TokenProvider { "tok-1" } }
+                }.build()
+        assertEquals("https://hub.auricvex.tech", config.relay?.baseUrl)
+        assertEquals(256, config.relay?.maxExportBatchSize)
+        assertNull(config.endpoint)
+    }
+
+    @Test
+    fun `a relay section without a code provider fails`(
+        @TempDir dir: File,
+    ) {
+        val file = File(dir, "spectro.toml")
+        file.writeText("[service]\nname = \"s\"\n\n[relay]\nbase_url = \"https://hub.auricvex.tech\"\n")
+        assertThrows(SpectroError.InvalidConfig::class.java) {
+            ConfigBuilder().fromFile(file.absolutePath).build()
+        }
+    }
+
+    @Test
+    fun `a relay section plus a file endpoint fails when a provider is supplied`(
+        @TempDir dir: File,
+    ) {
+        val file = File(dir, "spectro.toml")
+        file.writeText(
+            """
+            [service]
+            name = "s"
+
+            [exporter]
+            endpoint = "http://localhost:4318"
+
+            [relay]
+            base_url = "https://hub.auricvex.tech"
+            """.trimIndent(),
+        )
+        assertThrows(SpectroError.InvalidConfig::class.java) {
+            ConfigBuilder()
+                .fromFile(file.absolutePath)
+                .apply {
+                    relay { tokenProvider = TokenProvider { "tok-1" } }
+                }.build()
+        }
+    }
+
+    @Test
+    fun `a builder relay base URL wins over the file`(
+        @TempDir dir: File,
+    ) {
+        val file = File(dir, "spectro.toml")
+        file.writeText(
+            """
+            [service]
+            name = "s"
+
+            [relay]
+            base_url = "https://file.auricvex.tech"
+            """.trimIndent(),
+        )
+        val config =
+            ConfigBuilder()
+                .fromFile(file.absolutePath)
+                .apply {
+                    relay {
+                        baseUrl = "https://builder.auricvex.tech"
+                        tokenProvider = TokenProvider { "tok-1" }
+                    }
+                }.build()
+        assertEquals("https://builder.auricvex.tech", config.relay?.baseUrl)
+    }
+
+    @Test
+    fun `a token provider in the relay section fails - providers are code-only`(
+        @TempDir dir: File,
+    ) {
+        val file = File(dir, "spectro.toml")
+        file.writeText(
+            "[service]\nname = \"s\"\n\n[relay]\nbase_url = \"https://hub.auricvex.tech\"\n" +
+                "token_provider = \"tok-1\"\n",
+        )
+        val error =
+            assertThrows(SpectroError.ConfigFile::class.java) {
+                ConfigBuilder().fromFile(file.absolutePath)
+            }
+        assertTrue(error.detail.contains("token_provider"))
     }
 }

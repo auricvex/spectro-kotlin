@@ -45,11 +45,11 @@ public class Guard internal constructor(
     /** The service name this guard reports as. */
     public val serviceName: String get() = config.serviceName
 
-    /** True when at least one signal exports to an OTLP endpoint. */
+    /** True when at least one signal exports to an OTLP endpoint or through the relay. */
     public val exporting: Boolean
         get() =
-            (config.tracesEnabled && (config.tracesEndpoint ?: config.endpoint) != null) ||
-                (config.logsEnabled && (config.logsEndpoint ?: config.endpoint) != null)
+            (config.tracesEnabled && ((config.tracesEndpoint ?: config.endpoint) != null || config.relay != null)) ||
+                (config.logsEnabled && ((config.logsEndpoint ?: config.endpoint) != null || config.relay != null))
 
     /** True after [shutdown] has run. Telemetry recorded afterwards is dropped. */
     public val isShutdown: Boolean get() = shutdownState.get()

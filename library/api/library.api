@@ -109,6 +109,7 @@ public final class tech/auricvex/spectro/ConfigBuilder {
 	public final fun getTlsClientKeyFile ()Ljava/lang/String;
 	public final fun getTracesEnabled ()Z
 	public final fun getTracesEndpoint ()Ljava/lang/String;
+	public final fun relay (Lkotlin/jvm/functions/Function1;)V
 	public final fun setApplicationContext (Landroid/content/Context;)V
 	public final fun setBatchMaxExportBatchSize (I)V
 	public final fun setBatchMaxQueueSize (I)V
@@ -145,21 +146,29 @@ public final class tech/auricvex/spectro/ConfigKt {
 }
 
 public final class tech/auricvex/spectro/DiagnosticsSnapshot {
-	public fun <init> (Ljava/util/List;JJJJ)V
-	public synthetic fun <init> (Ljava/util/List;JJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;JJJJJJJJ)V
+	public synthetic fun <init> (Ljava/util/List;JJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()J
 	public final fun component3 ()J
 	public final fun component4 ()J
 	public final fun component5 ()J
-	public final fun copy (Ljava/util/List;JJJJ)Ltech/auricvex/spectro/DiagnosticsSnapshot;
-	public static synthetic fun copy$default (Ltech/auricvex/spectro/DiagnosticsSnapshot;Ljava/util/List;JJJJILjava/lang/Object;)Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()J
+	public final fun component9 ()J
+	public final fun copy (Ljava/util/List;JJJJJJJJ)Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/DiagnosticsSnapshot;Ljava/util/List;JJJJJJJJILjava/lang/Object;)Ltech/auricvex/spectro/DiagnosticsSnapshot;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDroppedByBatchQueue ()J
 	public final fun getDroppedByDropRule ()J
 	public final fun getExportErrors ()Ljava/util/List;
 	public final fun getRedactedAttributes ()J
 	public final fun getRescuedSpans ()J
+	public final fun getTokenProviderCalls ()J
+	public final fun getTokenProviderNulls ()J
+	public final fun getTokenProviderThrows ()J
+	public final fun getTokenProviderTimeouts ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -395,6 +404,27 @@ public abstract interface class tech/auricvex/spectro/Redactor {
 	public abstract fun redact (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 }
 
+public final class tech/auricvex/spectro/RelayConfig {
+	public static final field Companion Ltech/auricvex/spectro/RelayConfig$Companion;
+	public static final field DEFAULT_MAX_EXPORT_BATCH_SIZE I
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getMaxExportBatchSize ()I
+	public final fun getTokenProvider ()Ltech/auricvex/spectro/TokenProvider;
+}
+
+public final class tech/auricvex/spectro/RelayConfig$Companion {
+}
+
+public final class tech/auricvex/spectro/RelayConfigBuilder {
+	public fun <init> ()V
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getMaxExportBatchSize ()I
+	public final fun getTokenProvider ()Ltech/auricvex/spectro/TokenProvider;
+	public final fun setBaseUrl (Ljava/lang/String;)V
+	public final fun setMaxExportBatchSize (I)V
+	public final fun setTokenProvider (Ltech/auricvex/spectro/TokenProvider;)V
+}
+
 public abstract interface class tech/auricvex/spectro/Sampling {
 }
 
@@ -566,6 +596,7 @@ public final class tech/auricvex/spectro/SpectroConfig {
 	public final fun getOnError ()Lkotlin/jvm/functions/Function1;
 	public final fun getPropagation ()Ltech/auricvex/spectro/Propagation;
 	public final fun getRedactionMode ()Ltech/auricvex/spectro/RedactionMode;
+	public final fun getRelay ()Ltech/auricvex/spectro/RelayConfig;
 	public final fun getResourceAttributes ()Ljava/util/Map;
 	public final fun getSampling ()Ltech/auricvex/spectro/Sampling;
 	public final fun getSamplingRules ()Ltech/auricvex/spectro/SamplingRules;
@@ -684,5 +715,9 @@ public final class tech/auricvex/spectro/TestTelemetry$Companion {
 	public final fun init (Lkotlin/jvm/functions/Function1;)Ltech/auricvex/spectro/TestTelemetry;
 	public final fun init (Ltech/auricvex/spectro/SpectroConfig;)Ltech/auricvex/spectro/TestTelemetry;
 	public static synthetic fun init$default (Ltech/auricvex/spectro/TestTelemetry$Companion;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ltech/auricvex/spectro/TestTelemetry;
+}
+
+public abstract interface class tech/auricvex/spectro/TokenProvider {
+	public abstract fun provideToken (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

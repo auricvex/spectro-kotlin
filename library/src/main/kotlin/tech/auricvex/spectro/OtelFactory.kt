@@ -26,6 +26,9 @@ import io.opentelemetry.kotlin.tracing.export.stdoutSpanExporter
 import io.opentelemetry.kotlin.tracing.sampling.ComposableSampler
 import io.opentelemetry.kotlin.tracing.sampling.Sampler
 import io.opentelemetry.kotlin.tracing.sampling.SamplingPredicate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -50,6 +53,13 @@ import kotlin.time.Duration.Companion.milliseconds
  *   self-signed certificate gets a CA file, not a bypass.
  * - Metrics have no reader and no OTLP exporter in 0.11.0 (see
  *   [Metrics]); the meter provider is left unconfigured.
+ * - Relay mode ([RelayConfig]) uses the same stock exporters with
+ *   the relay base URL, a per-request `Authorization` header from
+ *   the [TokenProvider] ([relayHeaders]), and a 256-item batch cap —
+ *   no custom exporter, no byte chunking, no backoff state machine.
+ *   The SDK owns response handling: a 401 drops the batch silently,
+ *   a 429 is retried on the SDK's own schedule, and
+ *   `partial_success` is invisible to the client.
  */
 internal fun buildSdk(
     config: SpectroConfig,
@@ -59,8 +69,8 @@ internal fun buildSdk(
 ): SdkBuild {
     val tracesEndpoint = config.tracesEndpoint ?: config.endpoint
     val logsEndpoint = config.logsEndpoint ?: config.endpoint
-    val willExportTraces = config.tracesEnabled && tracesEndpoint != null
-    val willExportLogs = config.logsEnabled && logsEndpoint != null
+    val willExportTraces = config.tracesEnabled && (tracesEndpoint != null || config.relay != null)
+    val willExportLogs = config.logsEnabled && (logsEndpoint != null || config.relay != null)
     if (!willExportTraces && !willExportLogs && !testMode) {
         PlatformLog.info(
             TAG,
@@ -105,7 +115,7 @@ internal fun buildSdk(
             if (config.logsEnabled || testMode) {
                 loggerProvider {
                     export {
-                        val loggerExport = buildLoggerProcessor(config, testMode)
+                        val loggerExport = buildLoggerProcessor(config, diagnostics, testMode)
                         testLogExporter = loggerExport.logExporter
                         loggerExport.processor
                     }
@@ -144,9 +154,17 @@ private fun io.opentelemetry.kotlin.init.ExportConfigDsl.buildTracerProcessor(
 ): TracerExport {
     val tracesEndpoint = config.tracesEndpoint ?: config.endpoint
     var testSpanExporter: io.opentelemetry.kotlin.tracing.export.InMemorySpanExporter? = null
+    val relay = config.relay
     val exporter: SpanExporter =
         when {
             testMode -> inMemorySpanExporter().also { testSpanExporter = it }
+            relay != null ->
+                otlpHttpSpanExporter {
+                    endpoint = relay.baseUrl
+                    headers = relayHeaders(relay, diagnostics)
+                    timeoutMs = config.timeoutMs
+                    configureTlsIfNeeded(config)
+                }
             tracesEndpoint != null ->
                 otlpHttpSpanExporter {
                     endpoint = tracesEndpoint
@@ -164,13 +182,13 @@ private fun io.opentelemetry.kotlin.init.ExportConfigDsl.buildTracerProcessor(
     val delegate =
         if (testMode) {
             DirectSpanProcessor(exporter)
-        } else if (tracesEndpoint != null) {
+        } else if (tracesEndpoint != null || relay != null) {
             batchSpanProcessor(
                 exporter,
                 maxQueueSize = config.batchMaxQueueSize,
                 scheduleDelay = config.batchScheduleDelayMs.milliseconds,
                 exportTimeout = config.timeoutMs.milliseconds,
-                maxExportBatchSize = config.batchMaxExportBatchSize,
+                maxExportBatchSize = relay?.maxExportBatchSize ?: config.batchMaxExportBatchSize,
             )
         } else {
             simpleSpanProcessor(exporter)
@@ -197,15 +215,30 @@ private class LoggerExport(
 
 private fun io.opentelemetry.kotlin.init.ExportConfigDsl.buildLoggerProcessor(
     config: SpectroConfig,
+    diagnostics: Diagnostics,
     testMode: Boolean,
 ): LoggerExport {
     val logsEndpoint = config.logsEndpoint ?: config.endpoint
     var testLogExporter: io.opentelemetry.kotlin.logging.export.InMemoryLogRecordExporter? = null
+    val relay = config.relay
     val processor =
         when {
             testMode ->
                 DirectLogRecordProcessor(
                     inMemoryLogRecordExporter().also { testLogExporter = it },
+                )
+            relay != null ->
+                batchLogRecordProcessor(
+                    otlpHttpLogRecordExporter {
+                        endpoint = relay.baseUrl
+                        headers = relayHeaders(relay, diagnostics)
+                        timeoutMs = config.timeoutMs
+                        configureTlsIfNeeded(config)
+                    },
+                    maxQueueSize = config.batchMaxQueueSize,
+                    scheduleDelay = config.batchScheduleDelayMs.milliseconds,
+                    exportTimeout = config.timeoutMs.milliseconds,
+                    maxExportBatchSize = relay.maxExportBatchSize,
                 )
             logsEndpoint != null ->
                 batchLogRecordProcessor(
@@ -229,6 +262,52 @@ private fun io.opentelemetry.kotlin.init.ExportConfigDsl.buildLoggerProcessor(
         }
     return LoggerExport(processor, testLogExporter)
 }
+
+/**
+ * The relay-mode headers supplier: the library's only per-request
+ * hook into the stock exporter. Asks the [TokenProvider] for the
+ * current token under a 5-second bound and returns exactly one
+ * header when a token exists, no headers when it does not. The SDK
+ * invokes it on every send attempt, including retries, so a retried
+ * batch can pick up a rotated token.
+ *
+ * Never throws except by rethrowing [CancellationException]: a
+ * timeout is counted and degrades to an empty map exactly like a
+ * null return, and a throwing provider is counted and degrades the
+ * same way — a throwing supplier has unverified retry behaviour in
+ * the SDK worker, so the lambda never lets one escape. Note the
+ * catch order: [withTimeout] raises [TimeoutCancellationException],
+ * a [CancellationException] subclass, on timeout — it is caught
+ * first, so a timeout degrades instead of being rethrown. Never logs
+ * a token value, prefix, or length.
+ */
+internal fun relayHeaders(
+    relay: RelayConfig,
+    diagnostics: Diagnostics,
+): suspend () -> Map<String, String> =
+    {
+        diagnostics.countTokenProviderCall()
+        val token: String? =
+            try {
+                val provided =
+                    withTimeout(TOKEN_PROVIDER_TIMEOUT_MS.milliseconds) {
+                        relay.tokenProvider.provideToken()
+                    }
+                if (provided == null) {
+                    diagnostics.countTokenProviderNull()
+                }
+                provided
+            } catch (_: TimeoutCancellationException) {
+                diagnostics.countTokenProviderTimeout()
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                diagnostics.countTokenProviderThrow()
+                null
+            }
+        if (token == null) emptyMap() else mapOf("Authorization" to "Bearer $token")
+    }
 
 private fun io.opentelemetry.kotlin.export.OtlpHttpExporterConfigDsl.configureTlsIfNeeded(config: SpectroConfig) {
     if (config.tlsCaFile != null || config.tlsClientKeyFile != null) {
@@ -314,3 +393,11 @@ private fun dropNamePredicate(
 
 private const val TAG: String = "spectro"
 private const val SHUTDOWN_TIMEOUT_MS: Long = 10_000L
+
+/**
+ * Bound on one [TokenProvider] call inside [relayHeaders]. A
+ * provider that takes longer degrades to an unauthenticated send
+ * exactly like a null return, leaving the rest of the export
+ * timeout (`timeoutMs`, default 10,000 ms) for the HTTP round trip.
+ */
+private const val TOKEN_PROVIDER_TIMEOUT_MS: Long = 5_000L

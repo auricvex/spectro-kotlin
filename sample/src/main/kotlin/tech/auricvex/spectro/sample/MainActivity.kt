@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,22 +27,49 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import tech.auricvex.spectro.Spectro
 import tech.auricvex.spectro.SpectroOkHttpInterceptor
+import tech.auricvex.spectro.TokenProvider
 
 /**
  * Sample app: initialises spectro console-only (no endpoint, so
  * spans and logs print to Logcat), then demonstrates a traced unit
  * of work and a traced HTTP fetch. Watch Logcat for the span and
  * log output — the trace ID shown here is the one to grep for.
+ *
+ * Smoke-test hook (not production config): launch with
+ * `--es spectro_relay_url http://10.0.2.2:PORT` to init relay mode
+ * against a fake relay on the dev machine (the emulator reaches the
+ * host at 10.0.2.2), and `--ez spectro_auto_work true` to run one
+ * traced unit of work on launch instead of waiting for a tap. The
+ * token is a fixed smoke-test value, never a real credential.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Spectro.init {
-            serviceName = "spectro-sample"
-            serviceVersion = "0.1.0"
-            environment = "development"
+        val relayUrl = intent.getStringExtra("spectro_relay_url")
+        val autoWork = intent.getBooleanExtra("spectro_auto_work", false)
+        if (relayUrl != null) {
+            Spectro.init {
+                serviceName = "spectro-sample"
+                serviceVersion = "0.1.0"
+                environment = "development"
+                relay {
+                    baseUrl = relayUrl
+                    tokenProvider = TokenProvider { "sample-smoke-token" }
+                }
+            }
+        } else {
+            Spectro.init {
+                serviceName = "spectro-sample"
+                serviceVersion = "0.1.0"
+                environment = "development"
+            }
         }
         Spectro.autoFlushOnBackground()
+        if (autoWork) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                runTracedWork { _, _ -> }
+            }
+        }
         setContent {
             MaterialTheme {
                 SampleScreen()

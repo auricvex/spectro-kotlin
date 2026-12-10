@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 public object Spectro {
     /** The spectro-kotlin version. */
-    public const val VERSION: String = "0.1.0"
+    public const val VERSION: String = "0.2.0"
 
     private val currentGuard = AtomicReference<Guard?>(null)
     private val lifecycleInstalled = AtomicBoolean(false)

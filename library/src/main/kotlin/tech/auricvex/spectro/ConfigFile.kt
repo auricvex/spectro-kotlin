@@ -58,6 +58,11 @@ import java.io.IOException
  * [redaction]
  * mode = "standard"                            # off | standard | strict
  * allow_fields = ["user.email"]
+ *
+ * [relay]                                      # relay mode (base URL only)
+ * base_url = "https://hub.auricvex.tech"       # the token provider is
+ *                                              # always code-supplied, via
+ *                                              # relay { tokenProvider = ... }
  * ```
  *
  * Not supported: multiple processors per signal, TLS retry policies,
@@ -66,7 +71,7 @@ import java.io.IOException
  * with `exporter = "none"`). A file that sets no endpoint still means
  * console-only.
  */
-internal fun loadConfigFile(path: String): SpectroConfig {
+internal fun loadConfigFile(path: String): LoadedConfigFile {
     if (path.endsWith(".yaml") || path.endsWith(".yml") || path.endsWith(".json")) {
         failFile(path, "only TOML is supported, got '$path'")
     }
@@ -426,13 +431,21 @@ private class VariableSubstitutor(
 private fun mapConfigFile(
     path: String,
     sections: Map<String, Map<String, TomlValue>>,
-): SpectroConfig = ConfigFileMapper(path).map(sections)
+): LoadedConfigFile {
+    val mapper = ConfigFileMapper(path)
+    val config = mapper.map(sections)
+    return LoadedConfigFile(config, mapper.relayBaseUrl)
+}
 
 /** Maps parsed TOML sections onto a [ConfigBuilder], one method per section. */
 private class ConfigFileMapper(
     private val path: String,
 ) {
     private val builder = ConfigBuilder()
+
+    /** Base URL from a `[relay]` section, if any. Never resolved here: the provider is code-supplied. */
+    var relayBaseUrl: String? = null
+        private set
 
     fun map(sections: Map<String, Map<String, TomlValue>>): SpectroConfig {
         checkSections(sections)
@@ -448,6 +461,7 @@ private class ConfigFileMapper(
             builder.logsEnabled = it
         }
         mapRedaction(section(sections, "redaction"))
+        mapRelay(section(sections, "relay"))
         return try {
             builder.build()
         } catch (e: SpectroError.InvalidConfig) {
@@ -469,6 +483,7 @@ private class ConfigFileMapper(
                 "meter_provider",
                 "logger_provider",
                 "redaction",
+                "relay",
             )
         for (section in sections.keys) {
             if (section !in knownSections) {
@@ -479,11 +494,6 @@ private class ConfigFileMapper(
             failField(key, "top-level keys are not supported; use a [section]")
         }
     }
-
-    private fun section(
-        sections: Map<String, Map<String, TomlValue>>,
-        name: String,
-    ): Map<String, TomlValue> = sections[name] ?: emptyMap()
 
     private fun failField(
         field: String,
@@ -677,7 +687,25 @@ private class ConfigFileMapper(
             }
         }
     }
+
+    /**
+     * `[relay]`: relay mode from a file, base URL only. The token
+     * provider is always code-supplied, so the base URL is recorded
+     * here and only becomes a [RelayConfig] when the builder
+     * supplies a provider — a file relay without one fails the
+     * builder's `build()`, not the file load.
+     */
+    private fun mapRelay(relay: Map<String, TomlValue>) {
+        checkKeys(relay, setOf("base_url"), "relay")
+        stringValue(relay, "base_url")?.let { relayBaseUrl = it }
+    }
 }
+
+/** The named TOML section, or an empty map when absent. */
+private fun section(
+    sections: Map<String, Map<String, TomlValue>>,
+    name: String,
+): Map<String, TomlValue> = sections[name] ?: emptyMap()
 
 /** `otlp`/`console` enable the signal, `none` disables it. Null means unset. */
 private fun parseSignalExporter(

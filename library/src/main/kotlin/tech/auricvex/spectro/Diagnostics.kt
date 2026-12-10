@@ -14,6 +14,11 @@ import java.util.concurrent.atomic.AtomicLong
  * counted here is real: export errors the SDK reported, spans
  * dropped by spectro's own drop rules, spans rescued by end-time
  * keep rules, and attributes redacted at span end.
+ *
+ * Relay mode adds token-supply counters only — the stock exporter
+ * gives the library no per-request numbers, so there are no counters
+ * for requests sent, batches accepted, or batches dropped by status.
+ * A relay that answers 401/429/413 is silent on the client.
  */
 public data class DiagnosticsSnapshot(
     /** Export/shutdown errors the SDK reported, oldest first, capped at 100. */
@@ -27,9 +32,20 @@ public data class DiagnosticsSnapshot(
     /**
      * Spans the batch processor's queue dropped. Always 0 on SDK
      * 0.11.0 — the SDK exposes no counter. A full queue drops the
-     * record and never backpressures the request path.
+     * newest record and never backpressures the request path: the
+     * SDK's bounded channel drops on `trySend` when full, so a full
+     * queue loses the newest span, not the oldest — a deviation from
+     * the relay contract, accepted in relay v1 (see the README).
      */
     public val droppedByBatchQueue: Long = 0,
+    /** Relay mode: times the token provider was asked for a token. */
+    public val tokenProviderCalls: Long = 0,
+    /** Relay mode: times the provider returned null (no token right now). */
+    public val tokenProviderNulls: Long = 0,
+    /** Relay mode: times the provider call timed out (5-second bound). */
+    public val tokenProviderTimeouts: Long = 0,
+    /** Relay mode: times the provider threw (caught; degraded to an unauthenticated send). */
+    public val tokenProviderThrows: Long = 0,
 )
 
 internal class Diagnostics(
@@ -40,6 +56,10 @@ internal class Diagnostics(
     private val droppedByDropRule = AtomicLong(0)
     private val rescuedSpans = AtomicLong(0)
     private val redactedAttributes = AtomicLong(0)
+    private val tokenProviderCalls = AtomicLong(0)
+    private val tokenProviderNulls = AtomicLong(0)
+    private val tokenProviderTimeouts = AtomicLong(0)
+    private val tokenProviderThrows = AtomicLong(0)
 
     fun reportError(message: String) {
         synchronized(lock) {
@@ -67,6 +87,26 @@ internal class Diagnostics(
         redactedAttributes.incrementAndGet()
     }
 
+    /** Relay mode: the headers supplier asked the provider for a token. */
+    fun countTokenProviderCall() {
+        tokenProviderCalls.incrementAndGet()
+    }
+
+    /** Relay mode: the provider returned null — no token right now. */
+    fun countTokenProviderNull() {
+        tokenProviderNulls.incrementAndGet()
+    }
+
+    /** Relay mode: the provider call hit the 5-second bound. */
+    fun countTokenProviderTimeout() {
+        tokenProviderTimeouts.incrementAndGet()
+    }
+
+    /** Relay mode: the provider threw — caught, degraded to an unauthenticated send. */
+    fun countTokenProviderThrow() {
+        tokenProviderThrows.incrementAndGet()
+    }
+
     fun snapshot(): DiagnosticsSnapshot =
         synchronized(lock) {
             DiagnosticsSnapshot(
@@ -74,6 +114,10 @@ internal class Diagnostics(
                 droppedByDropRule = droppedByDropRule.get(),
                 rescuedSpans = rescuedSpans.get(),
                 redactedAttributes = redactedAttributes.get(),
+                tokenProviderCalls = tokenProviderCalls.get(),
+                tokenProviderNulls = tokenProviderNulls.get(),
+                tokenProviderTimeouts = tokenProviderTimeouts.get(),
+                tokenProviderThrows = tokenProviderThrows.get(),
             )
         }
 

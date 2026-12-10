@@ -47,6 +47,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // The relay smoke test runs a fake relay in the test APK.
+    androidTestImplementation(libs.okhttp.mockwebserver)
 }
 
 detekt {

@@ -2,6 +2,7 @@ package tech.auricvex.spectro
 
 import android.content.Context
 import java.net.URI
+import java.net.URISyntaxException
 
 /**
  * How context is propagated across process boundaries.
@@ -47,6 +48,13 @@ public class SpectroConfig internal constructor(
      * Per-signal OTLP endpoint for logs. Same rule as [tracesEndpoint].
      */
     public val logsEndpoint: String?,
+    /**
+     * Relay mode: send traces and logs through the Family Hub OTLP
+     * relay at this base URL, authenticated per request by the token
+     * provider. Null means direct OTLP mode. Mutually exclusive with
+     * [endpoint], [tracesEndpoint], [logsEndpoint] and [bearerToken].
+     */
+    public val relay: RelayConfig?,
     /** Bearer token sent as `Authorization: Bearer …` on every export. Null means none. */
     public val bearerToken: String?,
     /** Extra headers sent on every export request. */
@@ -149,6 +157,32 @@ public class ConfigBuilder {
     /** Bearer token for export requests. */
     public var bearerToken: String? = null
 
+    private var relayBuilder: RelayConfigBuilder? = null
+
+    /**
+     * Relay base URL from a `[relay]` section in a config file, if
+     * any. Set by [fromFile]; the token provider is always
+     * code-supplied, never file-settable.
+     */
+    internal var fileRelayBaseUrl: String? = null
+
+    /**
+     * Configure relay mode: send traces and logs through the Family
+     * Hub OTLP relay instead of directly to an OTLP endpoint.
+     * Mutually exclusive with [endpoint], [tracesEndpoint],
+     * [logsEndpoint] and [bearerToken] — setting both fails [build].
+     *
+     * ```kotlin
+     * relay {
+     *     baseUrl = "https://hub.auricvex.tech"
+     *     tokenProvider = TokenProvider { tokenRepository.currentToken() }
+     * }
+     * ```
+     */
+    public fun relay(block: RelayConfigBuilder.() -> Unit) {
+        relayBuilder = RelayConfigBuilder().apply(block)
+    }
+
     /** Extra headers for export requests. */
     public val headers: MutableMap<String, String> = mutableMapOf()
 
@@ -226,7 +260,9 @@ public class ConfigBuilder {
      */
     @Throws(SpectroError.ConfigFile::class)
     public fun fromFile(path: String): ConfigBuilder {
-        fileConfig = loadConfigFile(path)
+        val loaded = loadConfigFile(path)
+        fileConfig = loaded.config
+        fileRelayBaseUrl = loaded.relayBaseUrl
         return this
     }
 
@@ -236,8 +272,9 @@ public class ConfigBuilder {
      *
      * @throws SpectroError.InvalidConfig when [serviceName] is blank,
      * the endpoint is not an `http(s)` URL, a sampling ratio is out
-     * of range, a sampling rule is invalid, or the TLS key/cert pair
-     * is half-set.
+     * of range, a sampling rule is invalid, the TLS key/cert pair
+     * is half-set, or relay mode conflicts with a direct OTLP
+     * endpoint / bearer token.
      */
     @Throws(SpectroError.InvalidConfig::class)
     public fun build(): SpectroConfig {
@@ -246,6 +283,13 @@ public class ConfigBuilder {
         val endpoint = resolveEndpoint(endpoint, file?.endpoint)
         val tracesEndpoint = resolveEndpoint(tracesEndpoint, file?.tracesEndpoint)
         val logsEndpoint = resolveEndpoint(logsEndpoint, file?.logsEndpoint)
+        val bearerToken = bearerToken ?: file?.bearerToken
+        val relay = resolveRelay(relayBuilder, fileRelayBaseUrl)
+        val hasDirect =
+            endpoint != null || tracesEndpoint != null || logsEndpoint != null || bearerToken != null
+        if (relay != null && hasDirect) {
+            fail("relay mode conflicts with direct OTLP endpoint/bearerToken")
+        }
         val timeout = resolveTimeout(file)
         val sampling = resolveSampling(file)
         val rules = resolveRules(file)
@@ -258,7 +302,8 @@ public class ConfigBuilder {
             endpoint = endpoint,
             tracesEndpoint = tracesEndpoint,
             logsEndpoint = logsEndpoint,
-            bearerToken = bearerToken ?: file?.bearerToken,
+            relay = relay,
+            bearerToken = bearerToken,
             headers = mergedMap(file?.headers, headers),
             timeoutMs = timeout,
             tlsCaFile = tlsCaFile ?: file?.tlsCaFile,
@@ -383,7 +428,9 @@ public class ConfigBuilder {
         val uri =
             try {
                 URI(endpoint)
-            } catch (e: IllegalArgumentException) {
+            } catch (e: URISyntaxException) {
+                // URI's constructor raises URISyntaxException, not
+                // IllegalArgumentException, for an unparseable string.
                 fail("endpoint is not a valid URL: '$endpoint' (${e.message})", e)
             }
         if (uri.scheme != "http" && uri.scheme != "https") {
@@ -465,3 +512,36 @@ private fun fail(
     message: String,
     cause: Throwable? = null,
 ): Nothing = throw SpectroError.InvalidConfig(message, cause)
+
+/** What a TOML config file load returns: the resolved config plus the `[relay]` base URL, if any. */
+internal class LoadedConfigFile(
+    val config: SpectroConfig,
+    /** Base URL from a `[relay]` section, if any. The provider is always code-supplied. */
+    val relayBaseUrl: String?,
+)
+
+/**
+ * Resolve relay mode: a `relay {}` block, with the base URL falling
+ * back to a `[relay]` section in a config file. No block and no file
+ * section means direct mode (null). A file section without a
+ * code-supplied provider fails: a relay config without a provider is
+ * a build-time error, not a runtime 401.
+ *
+ * The file's relay base URL travels on the builder (set by
+ * [fromFile]), not on the file's [SpectroConfig]: the file mapper
+ * never resolves a [RelayConfig] itself, because the provider is
+ * always code-supplied and only exists at this build.
+ */
+private fun resolveRelay(
+    relayBuilder: RelayConfigBuilder?,
+    fileRelayBaseUrl: String?,
+): RelayConfig? {
+    val block = relayBuilder
+    if (block == null) {
+        if (fileRelayBaseUrl == null) {
+            return null
+        }
+        fail("relay mode requires a tokenProvider; set one with relay { tokenProvider = ... }")
+    }
+    return block.build(fileRelayBaseUrl)
+}

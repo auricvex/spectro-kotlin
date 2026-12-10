@@ -57,7 +57,7 @@ android {
 // scripts/rename.sh), version the release version below — move them
 // together.
 mavenPublishing {
-    coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.1.0")
+    coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.2.0")
     pom {
         name = "Spectro Kotlin"
         description = "Modern, modular observability helpers for Kotlin/Android — traces, " +
@@ -138,6 +138,11 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    // The relay tests decode the exporter's protobuf bodies with the
+    // SDK's own Wire-generated types. exporters-protobuf is only a
+    // runtime dependency of exporters-otlp, so tests declare it
+    // directly (the -jvm substitution below applies to it too).
+    testImplementation(libs.otel.kotlin.exporters.protobuf)
 }
 
 // JVM unit tests run on JUnit Platform (JUnit 5).
