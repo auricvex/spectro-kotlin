@@ -14,6 +14,34 @@ complexity:
   LongParameterList:
     active: true
     functionThreshold: 6
+    # SpectroConfig is a config holder with 28 fields; the builder
+    # is the construction surface, so the constructor is exempt
+    # from the usual parameter limit.
+    constructorThreshold: 30
+  TooManyFunctions:
+    active: true
+    # Metrics, SpectroSpan and the TOML parser are intentionally
+    # function-dense API facades; splitting them would fragment
+    # the public API. The redaction module has 15 small top-level
+    # predicates, so the file threshold leaves headroom for it.
+    thresholdInClasses: 15
+    thresholdInFiles: 16
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+    # Telemetry must never crash the host app: guard code catches
+    # Exception at the SDK boundary and reports it instead of
+    # throwing. Throwable, RuntimeException and Error stay flagged.
+    # Exception itself is removed from the flagged list; everything
+    # else from the detekt default is kept.
+    exceptionNames:
+      - 'ArrayIndexOutOfBoundsException'
+      - 'Error'
+      - 'IllegalMonitorStateException'
+      - 'IndexOutOfBoundsException'
+      - 'NullPointerException'
+      - 'RuntimeException'
+      - 'Throwable'
 naming:
   FunctionNaming:
     active: true
@@ -27,3 +55,8 @@ style:
   MaxLineLength:
     active: true
     maxLineLength: 140
+  ReturnCount:
+    active: true
+    # Early-return guards keep the redaction and config predicates
+    # readable; 3 is enough for them.
+    max: 3

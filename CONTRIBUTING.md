@@ -30,7 +30,9 @@ just test         # JVM unit tests only
   an explicit visibility modifier and return type.
 - **Document public items** — every public class, function, and
   property carries a KDoc comment.
-- **Zero runtime dependencies** — kotlin-stdlib only, unless a new
-  dependency is justified in the PR description.
+- **Runtime dependencies are pinned and few** — OTel Kotlin 0.11.0
+  (exact), OkHttp 5.0.0, kotlinx-coroutines 1.10.2, androidx
+  lifecycle-process 2.9.3. A new runtime dependency needs a reason
+  in the PR description, not just a version bump.
 - **No secrets in the repo** — signing and publishing credentials live
   in CI secrets, never in a file.

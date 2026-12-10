@@ -21,6 +21,19 @@ bcv = "0.18.2"
 # surface; move them together with the build-logic literals.
 kotlin-metadata-jvm = "2.5.0"
 asm = "9.11.1"
+# OpenTelemetry Kotlin SDK 0.11.0, pinned exactly (like spectro pins
+# OTel Rust 0.33.1): upstream is pre-1.0 and its minor releases break
+# APIs, so spectro-kotlin never floats it. Note: the getting-started
+# docs name a core artifact — it does not
+# exist on Maven Central (404); the init path is implementation +
+# exporters-otlp + exporters-core.
+otelKotlin = "0.11.0"
+# OkHttp 5.0.0 (matches Family Hub) for the tracing interceptor;
+# kotlinx-coroutines 1.10.2 matches the OTel Kotlin SDK build;
+# lifecycle-process 2.9.3 for the background-flush helper.
+okhttp = "5.0.0"
+kotlinxCoroutines = "1.10.2"
+lifecycle = "2.9.3"
 # Patched versions of transitive build-tooling deps (guava, Bouncy
 # Castle, jose4j, JDOM, Commons Lang, HttpClient). AGP / the Kotlin
 # plugin pull old, Dependabot-flagged versions onto the buildscript
@@ -41,6 +54,17 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jun
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-junit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+otel-kotlin-api = { module = "io.opentelemetry.kotlin:api", version.ref = "otelKotlin" }
+otel-kotlin-implementation = { module = "io.opentelemetry.kotlin:implementation", version.ref = "otelKotlin" }
+otel-kotlin-exporters-otlp = { module = "io.opentelemetry.kotlin:exporters-otlp", version.ref = "otelKotlin" }
+otel-kotlin-exporters-core = { module = "io.opentelemetry.kotlin:exporters-core", version.ref = "otelKotlin" }
+otel-kotlin-exporters-inmemory = { module = "io.opentelemetry.kotlin:exporters-in-memory", version.ref = "otelKotlin" }
+otel-kotlin-propagator-b3 = { module = "io.opentelemetry.kotlin:propagator-b3", version.ref = "otelKotlin" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 # Build-tooling pins (see [versions] above); referenced from the
 # buildscript blocks, never shipped in the AAR.
 buildtool-guava = { module = "com.google.guava:guava", version.ref = "buildtool-guava" }

@@ -1,44 +1,688 @@
-public final class tech/auricvex/spectro/Formality : java/lang/Enum {
-	public static final field Casual Ltech/auricvex/spectro/Formality;
-	public static final field Formal Ltech/auricvex/spectro/Formality;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/Formality;
-	public static fun values ()[Ltech/auricvex/spectro/Formality;
-}
-
-public abstract class tech/auricvex/spectro/GreetError : java/lang/Exception {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class tech/auricvex/spectro/GreetError$EmptyName : tech/auricvex/spectro/GreetError {
+public final class tech/auricvex/spectro/BuiltInRedactor : tech/auricvex/spectro/Redactor {
 	public fun <init> ()V
+	public fun <init> (Ltech/auricvex/spectro/RedactionMode;Ljava/util/Set;)V
+	public synthetic fun <init> (Ltech/auricvex/spectro/RedactionMode;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun redact (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun redactLong (Ljava/lang/String;J)Ljava/lang/Long;
+	public final fun scrubText (Ljava/lang/String;)Ljava/lang/String;
 }
 
-public final class tech/auricvex/spectro/GreetError$NameTooLong : tech/auricvex/spectro/GreetError {
-	public fun <init> (J)V
-	public final fun getCount ()J
-}
-
-public final class tech/auricvex/spectro/Greeter {
-	public fun <init> (Ltech/auricvex/spectro/Formality;)V
-	public final fun getGreetingsServed ()I
-	public final fun greet (Ljava/lang/String;)Ltech/auricvex/spectro/Greeting;
-}
-
-public final class tech/auricvex/spectro/Greeting {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+public final class tech/auricvex/spectro/CapturedEvent {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/Greeting;
-	public static synthetic fun copy$default (Ltech/auricvex/spectro/Greeting;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/Greeting;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Ltech/auricvex/spectro/CapturedEvent;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/CapturedEvent;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ltech/auricvex/spectro/CapturedEvent;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMessage ()Ljava/lang/String;
+	public final fun getAttributes ()Ljava/util/Map;
 	public final fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class tech/auricvex/spectro/LibraryTemplateKt {
-	public static final fun greet (Ljava/lang/String;)Ltech/auricvex/spectro/Greeting;
+public final class tech/auricvex/spectro/CapturedLog {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ltech/auricvex/spectro/CapturedLog;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/CapturedLog;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ltech/auricvex/spectro/CapturedLog;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getSeverity ()Ljava/lang/String;
+	public final fun getSpanId ()Ljava/lang/String;
+	public final fun getTraceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/CapturedSpan {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;JLjava/lang/Long;Ljava/lang/Long;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()J
+	public final fun component11 ()Ljava/lang/Long;
+	public final fun component12 ()Ljava/lang/Long;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;JLjava/lang/Long;Ljava/lang/Long;)Ltech/auricvex/spectro/CapturedSpan;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/CapturedSpan;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;JLjava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Ltech/auricvex/spectro/CapturedSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getDurationMs ()Ljava/lang/Long;
+	public final fun getEndTimestampNanos ()Ljava/lang/Long;
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParentSpanId ()Ljava/lang/String;
+	public final fun getSpanId ()Ljava/lang/String;
+	public final fun getStartTimestampNanos ()J
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getStatusDescription ()Ljava/lang/String;
+	public final fun getTraceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/ConfigBuilder {
+	public static final field Companion Ltech/auricvex/spectro/ConfigBuilder$Companion;
+	public static final field DEFAULT_BATCH_MAX_EXPORT_BATCH_SIZE I
+	public static final field DEFAULT_BATCH_MAX_QUEUE_SIZE I
+	public static final field DEFAULT_BATCH_SCHEDULE_DELAY_MS J
+	public static final field DEFAULT_TIMEOUT_MS J
+	public fun <init> ()V
+	public final fun build ()Ltech/auricvex/spectro/SpectroConfig;
+	public final fun fromFile (Ljava/lang/String;)Ltech/auricvex/spectro/ConfigBuilder;
+	public final fun getAllowFields ()Ljava/util/Set;
+	public final fun getApplicationContext ()Landroid/content/Context;
+	public final fun getBatchMaxExportBatchSize ()I
+	public final fun getBatchMaxQueueSize ()I
+	public final fun getBatchScheduleDelayMs ()J
+	public final fun getBearerToken ()Ljava/lang/String;
+	public final fun getCustomRedactor ()Ltech/auricvex/spectro/Redactor;
+	public final fun getEndpoint ()Ljava/lang/String;
+	public final fun getEnvironment ()Ljava/lang/String;
+	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getLogsEnabled ()Z
+	public final fun getLogsEndpoint ()Ljava/lang/String;
+	public final fun getMetricsEnabled ()Z
+	public final fun getOnError ()Lkotlin/jvm/functions/Function1;
+	public final fun getPropagation ()Ltech/auricvex/spectro/Propagation;
+	public final fun getRedactionMode ()Ltech/auricvex/spectro/RedactionMode;
+	public final fun getResourceAttributes ()Ljava/util/Map;
+	public final fun getSampling ()Ltech/auricvex/spectro/Sampling;
+	public final fun getSamplingRules ()Ltech/auricvex/spectro/SamplingRules;
+	public final fun getServiceInstanceId ()Ljava/lang/String;
+	public final fun getServiceName ()Ljava/lang/String;
+	public final fun getServiceVersion ()Ljava/lang/String;
+	public final fun getTimeoutMs ()J
+	public final fun getTlsCaFile ()Ljava/lang/String;
+	public final fun getTlsClientCertFile ()Ljava/lang/String;
+	public final fun getTlsClientKeyFile ()Ljava/lang/String;
+	public final fun getTracesEnabled ()Z
+	public final fun getTracesEndpoint ()Ljava/lang/String;
+	public final fun setApplicationContext (Landroid/content/Context;)V
+	public final fun setBatchMaxExportBatchSize (I)V
+	public final fun setBatchMaxQueueSize (I)V
+	public final fun setBatchScheduleDelayMs (J)V
+	public final fun setBearerToken (Ljava/lang/String;)V
+	public final fun setCustomRedactor (Ltech/auricvex/spectro/Redactor;)V
+	public final fun setEndpoint (Ljava/lang/String;)V
+	public final fun setEnvironment (Ljava/lang/String;)V
+	public final fun setLogsEnabled (Z)V
+	public final fun setLogsEndpoint (Ljava/lang/String;)V
+	public final fun setMetricsEnabled (Z)V
+	public final fun setOnError (Lkotlin/jvm/functions/Function1;)V
+	public final fun setPropagation (Ltech/auricvex/spectro/Propagation;)V
+	public final fun setRedactionMode (Ltech/auricvex/spectro/RedactionMode;)V
+	public final fun setSampling (Ltech/auricvex/spectro/Sampling;)V
+	public final fun setSamplingRules (Ltech/auricvex/spectro/SamplingRules;)V
+	public final fun setServiceInstanceId (Ljava/lang/String;)V
+	public final fun setServiceName (Ljava/lang/String;)V
+	public final fun setServiceVersion (Ljava/lang/String;)V
+	public final fun setTimeoutMs (J)V
+	public final fun setTlsCaFile (Ljava/lang/String;)V
+	public final fun setTlsClientCertFile (Ljava/lang/String;)V
+	public final fun setTlsClientKeyFile (Ljava/lang/String;)V
+	public final fun setTracesEnabled (Z)V
+	public final fun setTracesEndpoint (Ljava/lang/String;)V
+}
+
+public final class tech/auricvex/spectro/ConfigBuilder$Companion {
+	public final fun fromFile (Ljava/lang/String;)Ltech/auricvex/spectro/ConfigBuilder;
+}
+
+public final class tech/auricvex/spectro/ConfigKt {
+	public static final fun spectroConfig (Lkotlin/jvm/functions/Function1;)Ltech/auricvex/spectro/SpectroConfig;
+}
+
+public final class tech/auricvex/spectro/DiagnosticsSnapshot {
+	public fun <init> (Ljava/util/List;JJJJ)V
+	public synthetic fun <init> (Ljava/util/List;JJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun copy (Ljava/util/List;JJJJ)Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/DiagnosticsSnapshot;Ljava/util/List;JJJJILjava/lang/Object;)Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDroppedByBatchQueue ()J
+	public final fun getDroppedByDropRule ()J
+	public final fun getExportErrors ()Ljava/util/List;
+	public final fun getRedactedAttributes ()J
+	public final fun getRescuedSpans ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tech/auricvex/spectro/DoubleCounter {
+	public abstract fun add (DLjava/util/Map;)V
+	public static synthetic fun add$default (Ltech/auricvex/spectro/DoubleCounter;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/DoubleCounter$DefaultImpls {
+	public static synthetic fun add$default (Ltech/auricvex/spectro/DoubleCounter;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class tech/auricvex/spectro/DoubleGauge {
+	public abstract fun record (DLjava/util/Map;)V
+	public static synthetic fun record$default (Ltech/auricvex/spectro/DoubleGauge;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/DoubleGauge$DefaultImpls {
+	public static synthetic fun record$default (Ltech/auricvex/spectro/DoubleGauge;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class tech/auricvex/spectro/DoubleHistogram {
+	public abstract fun record (DLjava/util/Map;)V
+	public static synthetic fun record$default (Ltech/auricvex/spectro/DoubleHistogram;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/DoubleHistogram$DefaultImpls {
+	public static synthetic fun record$default (Ltech/auricvex/spectro/DoubleHistogram;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class tech/auricvex/spectro/DoubleUpDownCounter {
+	public abstract fun add (DLjava/util/Map;)V
+	public static synthetic fun add$default (Ltech/auricvex/spectro/DoubleUpDownCounter;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/DoubleUpDownCounter$DefaultImpls {
+	public static synthetic fun add$default (Ltech/auricvex/spectro/DoubleUpDownCounter;DLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/FlushReport {
+	public fun <init> (ZLjava/lang/String;Ltech/auricvex/spectro/DiagnosticsSnapshot;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public final fun copy (ZLjava/lang/String;Ltech/auricvex/spectro/DiagnosticsSnapshot;)Ltech/auricvex/spectro/FlushReport;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/FlushReport;ZLjava/lang/String;Ltech/auricvex/spectro/DiagnosticsSnapshot;ILjava/lang/Object;)Ltech/auricvex/spectro/FlushReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagnostics ()Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public final fun getFirstError ()Ljava/lang/String;
+	public final fun getSuccess ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/Guard : java/lang/AutoCloseable {
+	public fun close ()V
+	public final fun diagnostics ()Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public final fun flush ()Ltech/auricvex/spectro/FlushReport;
+	public final fun flushAsync (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getConfig ()Ltech/auricvex/spectro/SpectroConfig;
+	public final fun getExporting ()Z
+	public final fun getServiceName ()Ljava/lang/String;
+	public final fun isShutdown ()Z
+	public final fun logger (Ljava/lang/String;)Ltech/auricvex/spectro/SpectroLogger;
+	public final fun metrics ()Ltech/auricvex/spectro/Metrics;
+	public final fun shutdown ()Ltech/auricvex/spectro/FlushReport;
+	public final fun shutdownAsync (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun tracer (Ljava/lang/String;)Ltech/auricvex/spectro/SpectroTracer;
+}
+
+public final class tech/auricvex/spectro/LogLevel : java/lang/Enum {
+	public static final field DEBUG Ltech/auricvex/spectro/LogLevel;
+	public static final field ERROR Ltech/auricvex/spectro/LogLevel;
+	public static final field INFO Ltech/auricvex/spectro/LogLevel;
+	public static final field TRACE Ltech/auricvex/spectro/LogLevel;
+	public static final field WARN Ltech/auricvex/spectro/LogLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/LogLevel;
+	public static fun values ()[Ltech/auricvex/spectro/LogLevel;
+}
+
+public abstract interface class tech/auricvex/spectro/LongCounter {
+	public abstract fun add (JLjava/util/Map;)V
+	public static synthetic fun add$default (Ltech/auricvex/spectro/LongCounter;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/LongCounter$DefaultImpls {
+	public static synthetic fun add$default (Ltech/auricvex/spectro/LongCounter;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class tech/auricvex/spectro/LongGauge {
+	public abstract fun record (JLjava/util/Map;)V
+	public static synthetic fun record$default (Ltech/auricvex/spectro/LongGauge;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/LongGauge$DefaultImpls {
+	public static synthetic fun record$default (Ltech/auricvex/spectro/LongGauge;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class tech/auricvex/spectro/LongHistogram {
+	public abstract fun record (JLjava/util/Map;)V
+	public static synthetic fun record$default (Ltech/auricvex/spectro/LongHistogram;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/LongHistogram$DefaultImpls {
+	public static synthetic fun record$default (Ltech/auricvex/spectro/LongHistogram;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class tech/auricvex/spectro/LongUpDownCounter {
+	public abstract fun add (JLjava/util/Map;)V
+	public static synthetic fun add$default (Ltech/auricvex/spectro/LongUpDownCounter;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/LongUpDownCounter$DefaultImpls {
+	public static synthetic fun add$default (Ltech/auricvex/spectro/LongUpDownCounter;JLjava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/MeterHandle {
+	public final fun doubleCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleCounter;
+	public static synthetic fun doubleCounter$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleCounter;
+	public final fun doubleGauge (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleGauge;
+	public static synthetic fun doubleGauge$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleGauge;
+	public final fun doubleHistogram (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleHistogram;
+	public static synthetic fun doubleHistogram$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleHistogram;
+	public final fun doubleUpDownCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleUpDownCounter;
+	public static synthetic fun doubleUpDownCounter$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleUpDownCounter;
+	public final fun longCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongCounter;
+	public static synthetic fun longCounter$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongCounter;
+	public final fun longGauge (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongGauge;
+	public static synthetic fun longGauge$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongGauge;
+	public final fun longHistogram (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongHistogram;
+	public static synthetic fun longHistogram$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongHistogram;
+	public final fun longUpDownCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongUpDownCounter;
+	public static synthetic fun longUpDownCounter$default (Ltech/auricvex/spectro/MeterHandle;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongUpDownCounter;
+}
+
+public final class tech/auricvex/spectro/MetricKind : java/lang/Enum {
+	public static final field COUNTER Ltech/auricvex/spectro/MetricKind;
+	public static final field GAUGE Ltech/auricvex/spectro/MetricKind;
+	public static final field HISTOGRAM Ltech/auricvex/spectro/MetricKind;
+	public static final field UP_DOWN_COUNTER Ltech/auricvex/spectro/MetricKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/MetricKind;
+	public static fun values ()[Ltech/auricvex/spectro/MetricKind;
+}
+
+public final class tech/auricvex/spectro/MetricPoint {
+	public fun <init> (Ljava/lang/String;Ltech/auricvex/spectro/MetricKind;Ljava/util/Map;DJLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ltech/auricvex/spectro/MetricKind;Ljava/util/Map;DJLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ltech/auricvex/spectro/MetricKind;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()D
+	public final fun component5 ()J
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ltech/auricvex/spectro/MetricKind;Ljava/util/Map;DJLjava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/MetricPoint;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/MetricPoint;Ljava/lang/String;Ltech/auricvex/spectro/MetricKind;Ljava/util/Map;DJLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/MetricPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getCount ()J
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getKind ()Ltech/auricvex/spectro/MetricKind;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getUnit ()Ljava/lang/String;
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/Metrics {
+	public static final field DEFAULT_METER_NAME Ljava/lang/String;
+	public final fun doubleCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleCounter;
+	public static synthetic fun doubleCounter$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleCounter;
+	public final fun doubleGauge (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleGauge;
+	public static synthetic fun doubleGauge$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleGauge;
+	public final fun doubleHistogram (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleHistogram;
+	public static synthetic fun doubleHistogram$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleHistogram;
+	public final fun doubleUpDownCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/DoubleUpDownCounter;
+	public static synthetic fun doubleUpDownCounter$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/DoubleUpDownCounter;
+	public final fun getDroppedSeries ()J
+	public final fun longCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongCounter;
+	public static synthetic fun longCounter$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongCounter;
+	public final fun longGauge (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongGauge;
+	public static synthetic fun longGauge$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongGauge;
+	public final fun longHistogram (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongHistogram;
+	public static synthetic fun longHistogram$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongHistogram;
+	public final fun longUpDownCounter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/LongUpDownCounter;
+	public static synthetic fun longUpDownCounter$default (Ltech/auricvex/spectro/Metrics;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/LongUpDownCounter;
+	public final fun meter (Ljava/lang/String;)Ltech/auricvex/spectro/MeterHandle;
+	public final fun reset ()V
+	public final fun snapshot ()Ljava/util/List;
+}
+
+public final class tech/auricvex/spectro/Propagation : java/lang/Enum {
+	public static final field B3 Ltech/auricvex/spectro/Propagation;
+	public static final field TRACE_CONTEXT_BAGGAGE Ltech/auricvex/spectro/Propagation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/Propagation;
+	public static fun values ()[Ltech/auricvex/spectro/Propagation;
+}
+
+public final class tech/auricvex/spectro/RedactionKt {
+	public static final field REDACTED Ljava/lang/String;
+	public static final fun isAwsAccessKey (Ljava/lang/String;)Z
+	public static final fun isBearerToken (Ljava/lang/String;)Z
+	public static final fun isCardLike (Ljava/lang/String;)Z
+	public static final fun isEmail (Ljava/lang/String;)Z
+	public static final fun isHighEntropySecret (Ljava/lang/String;)Z
+	public static final fun isJwt (Ljava/lang/String;)Z
+	public static final fun isSensitiveField (Ljava/lang/String;)Z
+	public static final fun luhnValid (Ljava/lang/String;)Z
+	public static final fun normalizeField (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun wholeValueIsSecret (Ljava/lang/String;)Z
+}
+
+public final class tech/auricvex/spectro/RedactionMode : java/lang/Enum {
+	public static final field Companion Ltech/auricvex/spectro/RedactionMode$Companion;
+	public static final field OFF Ltech/auricvex/spectro/RedactionMode;
+	public static final field STANDARD Ltech/auricvex/spectro/RedactionMode;
+	public static final field STRICT Ltech/auricvex/spectro/RedactionMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/RedactionMode;
+	public static fun values ()[Ltech/auricvex/spectro/RedactionMode;
+}
+
+public final class tech/auricvex/spectro/RedactionMode$Companion {
+	public final fun parse (Ljava/lang/String;)Ltech/auricvex/spectro/RedactionMode;
+}
+
+public abstract interface class tech/auricvex/spectro/Redactor {
+	public abstract fun redact (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class tech/auricvex/spectro/Sampling {
+}
+
+public final class tech/auricvex/spectro/Sampling$AlwaysOff : tech/auricvex/spectro/Sampling {
+	public static final field INSTANCE Ltech/auricvex/spectro/Sampling$AlwaysOff;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/Sampling$AlwaysOn : tech/auricvex/spectro/Sampling {
+	public static final field INSTANCE Ltech/auricvex/spectro/Sampling$AlwaysOn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/Sampling$ParentBased : tech/auricvex/spectro/Sampling {
+	public fun <init> ()V
+	public fun <init> (Ltech/auricvex/spectro/Sampling;)V
+	public synthetic fun <init> (Ltech/auricvex/spectro/Sampling;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ltech/auricvex/spectro/Sampling;
+	public final fun copy (Ltech/auricvex/spectro/Sampling;)Ltech/auricvex/spectro/Sampling$ParentBased;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/Sampling$ParentBased;Ltech/auricvex/spectro/Sampling;ILjava/lang/Object;)Ltech/auricvex/spectro/Sampling$ParentBased;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRoot ()Ltech/auricvex/spectro/Sampling;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/Sampling$TraceIdRatio : tech/auricvex/spectro/Sampling {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ltech/auricvex/spectro/Sampling$TraceIdRatio;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/Sampling$TraceIdRatio;DILjava/lang/Object;)Ltech/auricvex/spectro/Sampling$TraceIdRatio;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRatio ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class tech/auricvex/spectro/SamplingRule {
+}
+
+public final class tech/auricvex/spectro/SamplingRule$DropRoute : tech/auricvex/spectro/SamplingRule {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltech/auricvex/spectro/SamplingRule$DropRoute;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/SamplingRule$DropRoute;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/SamplingRule$DropRoute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRoute ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SamplingRule$DropSpanName : tech/auricvex/spectro/SamplingRule {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ltech/auricvex/spectro/SamplingRule$DropSpanName;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/SamplingRule$DropSpanName;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/SamplingRule$DropSpanName;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SamplingRule$DropStatusRange : tech/auricvex/spectro/SamplingRule {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ltech/auricvex/spectro/SamplingRule$DropStatusRange;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/SamplingRule$DropStatusRange;IIILjava/lang/Object;)Ltech/auricvex/spectro/SamplingRule$DropStatusRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMax ()I
+	public final fun getMin ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SamplingRule$KeepErrors : tech/auricvex/spectro/SamplingRule {
+	public static final field INSTANCE Ltech/auricvex/spectro/SamplingRule$KeepErrors;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SamplingRule$KeepSlow : tech/auricvex/spectro/SamplingRule {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ltech/auricvex/spectro/SamplingRule$KeepSlow;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/SamplingRule$KeepSlow;JILjava/lang/Object;)Ltech/auricvex/spectro/SamplingRule$KeepSlow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getThresholdMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SamplingRule$KeepStatusRange : tech/auricvex/spectro/SamplingRule {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ltech/auricvex/spectro/SamplingRule$KeepStatusRange;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/SamplingRule$KeepStatusRange;IIILjava/lang/Object;)Ltech/auricvex/spectro/SamplingRule$KeepStatusRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMax ()I
+	public final fun getMin ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SamplingRules {
+	public static final field Companion Ltech/auricvex/spectro/SamplingRules$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public fun <init> ([Ltech/auricvex/spectro/SamplingRule;)V
+	public final fun getDropRoutes ()Ljava/util/Set;
+	public final fun getDropSpanNames ()Ljava/util/Set;
+	public final fun getHasEndTimeDropRule ()Z
+	public final fun getHasEndTimeKeepRule ()Z
+	public final fun getKeepErrors ()Z
+	public final fun getRules ()Ljava/util/List;
+	public final fun isEmpty ()Z
+	public final fun validate ()V
+}
+
+public final class tech/auricvex/spectro/SamplingRules$Companion {
+	public final fun defaults ()Ltech/auricvex/spectro/SamplingRules;
+	public final fun empty ()Ltech/auricvex/spectro/SamplingRules;
+}
+
+public final class tech/auricvex/spectro/SpanKind : java/lang/Enum {
+	public static final field CLIENT Ltech/auricvex/spectro/SpanKind;
+	public static final field CONSUMER Ltech/auricvex/spectro/SpanKind;
+	public static final field INTERNAL Ltech/auricvex/spectro/SpanKind;
+	public static final field PRODUCER Ltech/auricvex/spectro/SpanKind;
+	public static final field SERVER Ltech/auricvex/spectro/SpanKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/SpanKind;
+	public static fun values ()[Ltech/auricvex/spectro/SpanKind;
+}
+
+public final class tech/auricvex/spectro/Spectro {
+	public static final field INSTANCE Ltech/auricvex/spectro/Spectro;
+	public static final field VERSION Ljava/lang/String;
+	public final fun autoFlushOnBackground ()V
+	public final fun current ()Ltech/auricvex/spectro/Guard;
+	public final fun init (Lkotlin/jvm/functions/Function1;)Ltech/auricvex/spectro/Guard;
+	public final fun init (Ltech/auricvex/spectro/SpectroConfig;)Ltech/auricvex/spectro/Guard;
+	public final fun isInitialized ()Z
+	public final fun logger (Ljava/lang/String;)Ltech/auricvex/spectro/SpectroLogger;
+	public final fun metrics ()Ltech/auricvex/spectro/Metrics;
+	public final fun shutdown ()Ltech/auricvex/spectro/FlushReport;
+	public final fun tracer (Ljava/lang/String;)Ltech/auricvex/spectro/SpectroTracer;
+}
+
+public final class tech/auricvex/spectro/SpectroConfig {
+	public final fun getAllowFields ()Ljava/util/Set;
+	public final fun getApplicationContext ()Landroid/content/Context;
+	public final fun getBatchMaxExportBatchSize ()I
+	public final fun getBatchMaxQueueSize ()I
+	public final fun getBatchScheduleDelayMs ()J
+	public final fun getBearerToken ()Ljava/lang/String;
+	public final fun getCustomRedactor ()Ltech/auricvex/spectro/Redactor;
+	public final fun getEndpoint ()Ljava/lang/String;
+	public final fun getEnvironment ()Ljava/lang/String;
+	public final fun getHeaders ()Ljava/util/Map;
+	public final fun getLogsEnabled ()Z
+	public final fun getLogsEndpoint ()Ljava/lang/String;
+	public final fun getMetricsEnabled ()Z
+	public final fun getOnError ()Lkotlin/jvm/functions/Function1;
+	public final fun getPropagation ()Ltech/auricvex/spectro/Propagation;
+	public final fun getRedactionMode ()Ltech/auricvex/spectro/RedactionMode;
+	public final fun getResourceAttributes ()Ljava/util/Map;
+	public final fun getSampling ()Ltech/auricvex/spectro/Sampling;
+	public final fun getSamplingRules ()Ltech/auricvex/spectro/SamplingRules;
+	public final fun getServiceInstanceId ()Ljava/lang/String;
+	public final fun getServiceName ()Ljava/lang/String;
+	public final fun getServiceVersion ()Ljava/lang/String;
+	public final fun getTimeoutMs ()J
+	public final fun getTlsCaFile ()Ljava/lang/String;
+	public final fun getTlsClientCertFile ()Ljava/lang/String;
+	public final fun getTlsClientKeyFile ()Ljava/lang/String;
+	public final fun getTracesEnabled ()Z
+	public final fun getTracesEndpoint ()Ljava/lang/String;
+}
+
+public abstract class tech/auricvex/spectro/SpectroError : java/lang/Exception {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class tech/auricvex/spectro/SpectroError$AlreadyInitialized : tech/auricvex/spectro/SpectroError {
+	public fun <init> ()V
+}
+
+public final class tech/auricvex/spectro/SpectroError$ConfigFile : tech/auricvex/spectro/SpectroError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SpectroError$Export : tech/auricvex/spectro/SpectroError {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getDetail ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SpectroError$InvalidConfig : tech/auricvex/spectro/SpectroError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDetail ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/SpectroError$NotInitialized : tech/auricvex/spectro/SpectroError {
+	public fun <init> ()V
+}
+
+public final class tech/auricvex/spectro/SpectroLogger {
+	public static final field MAX_TAG_LENGTH I
+	public final fun debug (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun debug$default (Ltech/auricvex/spectro/SpectroLogger;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun error (Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;)V
+	public static synthetic fun error$default (Ltech/auricvex/spectro/SpectroLogger;Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun info (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun info$default (Ltech/auricvex/spectro/SpectroLogger;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun log (Ltech/auricvex/spectro/LogLevel;Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;)V
+	public static synthetic fun log$default (Ltech/auricvex/spectro/SpectroLogger;Ltech/auricvex/spectro/LogLevel;Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun trace (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun trace$default (Ltech/auricvex/spectro/SpectroLogger;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun warn (Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;)V
+	public static synthetic fun warn$default (Ltech/auricvex/spectro/SpectroLogger;Ljava/lang/String;Ljava/lang/Throwable;Ljava/util/Map;ILjava/lang/Object;)V
+}
+
+public final class tech/auricvex/spectro/SpectroOkHttpInterceptor : okhttp3/Interceptor {
+	public static final field SCOPE Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ltech/auricvex/spectro/Guard;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ltech/auricvex/spectro/Guard;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun intercept (Lokhttp3/Interceptor$Chain;)Lokhttp3/Response;
+}
+
+public final class tech/auricvex/spectro/SpectroSpan : java/lang/AutoCloseable {
+	public static final field MAX_STACKTRACE_CHARS I
+	public final fun addEvent (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun addEvent$default (Ltech/auricvex/spectro/SpectroSpan;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public fun close ()V
+	public final fun end ()V
+	public final fun getSpanId ()Ljava/lang/String;
+	public final fun getTraceId ()Ljava/lang/String;
+	public final fun isRecording ()Z
+	public final fun makeCurrent ()Ljava/lang/AutoCloseable;
+	public final fun recordError (Ljava/lang/Throwable;Ljava/util/Map;)V
+	public static synthetic fun recordError$default (Ltech/auricvex/spectro/SpectroSpan;Ljava/lang/Throwable;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun setAttribute (Ljava/lang/String;D)V
+	public final fun setAttribute (Ljava/lang/String;J)V
+	public final fun setAttribute (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun setAttribute (Ljava/lang/String;Z)V
+	public final fun setAttributes (Ljava/util/Map;)V
+	public final fun setStatusError (Ljava/lang/String;)V
+	public final fun setStatusOk ()V
+}
+
+public final class tech/auricvex/spectro/SpectroTracer {
+	public final fun span (Ljava/lang/String;Ltech/auricvex/spectro/SpanKind;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static synthetic fun span$default (Ltech/auricvex/spectro/SpectroTracer;Ljava/lang/String;Ltech/auricvex/spectro/SpanKind;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun startSpan (Ljava/lang/String;Ltech/auricvex/spectro/SpanKind;Ljava/util/Map;Ljava/util/Map;)Ltech/auricvex/spectro/SpectroSpan;
+	public final fun startSpan (Ljava/lang/String;Ltech/auricvex/spectro/SpanKind;Ljava/util/Map;Ltech/auricvex/spectro/SpectroSpan;)Ltech/auricvex/spectro/SpectroSpan;
+	public static synthetic fun startSpan$default (Ltech/auricvex/spectro/SpectroTracer;Ljava/lang/String;Ltech/auricvex/spectro/SpanKind;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ltech/auricvex/spectro/SpectroSpan;
+	public static synthetic fun startSpan$default (Ltech/auricvex/spectro/SpectroTracer;Ljava/lang/String;Ltech/auricvex/spectro/SpanKind;Ljava/util/Map;Ltech/auricvex/spectro/SpectroSpan;ILjava/lang/Object;)Ltech/auricvex/spectro/SpectroSpan;
+}
+
+public final class tech/auricvex/spectro/TestTelemetry {
+	public static final field Companion Ltech/auricvex/spectro/TestTelemetry$Companion;
+	public synthetic fun <init> (Ltech/auricvex/spectro/Guard;Lio/opentelemetry/kotlin/tracing/export/InMemorySpanExporter;Lio/opentelemetry/kotlin/logging/export/InMemoryLogRecordExporter;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun diagnostics ()Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public final fun flush ()Ltech/auricvex/spectro/FlushReport;
+	public final fun logger (Ljava/lang/String;)Ltech/auricvex/spectro/SpectroLogger;
+	public final fun logs ()Ljava/util/List;
+	public final fun metrics ()Ltech/auricvex/spectro/Metrics;
+	public final fun metricsSnapshot ()Ljava/util/List;
+	public final fun reset ()V
+	public final fun shutdown ()Ltech/auricvex/spectro/FlushReport;
+	public final fun spans ()Ljava/util/List;
+	public final fun tracer (Ljava/lang/String;)Ltech/auricvex/spectro/SpectroTracer;
+}
+
+public final class tech/auricvex/spectro/TestTelemetry$Companion {
+	public final fun init (Lkotlin/jvm/functions/Function1;)Ltech/auricvex/spectro/TestTelemetry;
+	public final fun init (Ltech/auricvex/spectro/SpectroConfig;)Ltech/auricvex/spectro/TestTelemetry;
+	public static synthetic fun init$default (Ltech/auricvex/spectro/TestTelemetry$Companion;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ltech/auricvex/spectro/TestTelemetry;
 }
 

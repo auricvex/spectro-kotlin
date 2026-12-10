@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Operating notes for this template. The template itself is the product;
-these notes explain the rules it is built on, so a rename keeps them.
+Operating notes for spectro-kotlin: a pure-Kotlin Android port of
+spectro (Rust) 0.2.0 on the OpenTelemetry Kotlin SDK 0.11.0.
 
 ## Non-negotiables
 
@@ -12,8 +12,11 @@ these notes explain the rules it is built on, so a rename keeps them.
    errors, no reflection.
 3. **Small, reviewable, reversible.** Small diffs, clear naming, no
    file over 350 code lines without a reason.
-4. **Zero runtime dependencies.** kotlin-stdlib only. A new runtime
-   dependency needs a reason written down, not just a version bump.
+4. **Runtime dependencies are pinned and few.** OTel Kotlin 0.11.0
+   (exact), OkHttp 5.0.0 (`api`: the interceptor is public API),
+   kotlinx-coroutines 1.10.2, androidx lifecycle-process 2.9.3. A new
+   runtime dependency needs a reason written down, not just a version
+   bump.
 5. **No secrets in the repo.** Signing and publishing credentials live
    in CI secrets, never in a file.
 
@@ -50,9 +53,11 @@ these notes explain the rules it is built on, so a rename keeps them.
 
 ## 2. Kotlin side
 
-- The public API lives in `tech.auricvex.spectro`
-  (`LibraryTemplate.kt`): `greet()`, `Greeting`, `Formality`,
-  `GreetError`, `Greeter`. One public surface, one module per
+- The public API lives in `tech.auricvex.spectro`: `Spectro`,
+  `Guard`, `SpectroConfig` / `ConfigBuilder`, `SpectroTracer` /
+  `SpectroSpan`, `SpectroLogger`, `Metrics`, `SpectroOkHttpInterceptor`,
+  `TestTelemetry`, `SpectroError`, `Sampling` / `SamplingRules`,
+  `Redactor` / `RedactionMode`. One public surface, one module per
   feature when it grows.
 - `explicitApi()` strict is on in the library convention plugin:
   every public declaration carries an explicit visibility modifier
@@ -61,6 +66,8 @@ these notes explain the rules it is built on, so a rename keeps them.
   flagged as redundant.) The second gate is BCV `apiCheck` (see §6):
   it fails the build on any public ABI change not reflected in
   `library/api/library.api`.
+- No OTel type leaks into the public API: everything public is a
+  spectro type. The OTel SDK is wrapped, never reimplemented.
 - `consumer-rules.pro` ships inside the AAR (wired via
   `consumerProguardFiles` in the library convention plugin). It is
   empty on purpose: add a rule only when R8 must keep something.
@@ -71,11 +78,32 @@ these notes explain the rules it is built on, so a rename keeps them.
 
 - JVM unit tests in `library/src/test/` (JUnit 5 Jupiter,
   `useJUnitPlatform()`): the base gate. They run on the host JVM —
-  `just test`, the CI Test workflow, and inside `just ci`.
+  `just test`, the CI Test workflow, and inside `just ci`. They run
+  against the **JVM variants** of the OTel Kotlin SDK: AGP resolves
+  KMP dependencies to their `-android` AARs on the unit-test
+  classpath, and the SDK's Android clock calls
+  `android.os.SystemClock`, which throws "not mocked" on plain JVM.
+  `library/build.gradle.kts` substitutes every
+  `io.opentelemetry.kotlin` module with its `-jvm` artifact for unit
+  tests only — do not remove that block without re-checking.
+- Behaviour tests assert through `TestTelemetry`'s in-memory
+  exporters, which export synchronously (direct processors, see
+  `DirectProcessors.kt`) — the SDK's simple processors export on a
+  launched coroutine that `forceFlush()` does not join, so they
+  would race.
 - The sample's instrumented test exercises the library on the x86_64
   emulator. It runs locally only, never in CI: GitHub Linux runners
   have no hardware acceleration and the emulator never boots there.
 - Emulator: stop it when done (`~/stop-emulator.sh` on the dev VM).
+  If `adb shell` hangs after a boot, the emulator's adbd is stuck:
+  restart the emulator (stop + start), do not `adb kill-server`
+  (it leaves the device `offline`).
+- detekt config (`config/detekt/detekt.yml`) tunes four rules with a
+  written reason each: `TooManyFunctions` (API facades),
+  `LongParameterList` constructor threshold (the 28-field
+  `SpectroConfig`), `ReturnCount` max 3 (early-return guards), and
+  `TooGenericExceptionCaught` without `Exception` (telemetry guard
+  code must never throw). No `@Suppress` for these anywhere.
 
 ## 4. Naming
 
@@ -124,8 +152,17 @@ subset reuse, diverging releases).
 
 `just ci` passes (including `apiCheck`); `publishToMavenLocal`
 lands the AAR + sources + Javadoc jars + POM + `.module` under
-`io/github/auricvex/spectro-kotlin/0.1.0/`;
+`tech/auricvex/spectro/spectro-kotlin/0.1.0/`;
 `library/api/library.api` is committed and matches the public API;
-no file over 350 code lines; the rename script works on a copy; the
-sample installs and launches on the emulator with no `FATAL`; CI is
+no file over 350 code lines; the sample installs and launches on the
+emulator with no `FATAL` and its instrumented test passes; CI is
 green.
+
+## Known SDK gaps (OTel Kotlin 0.11.0)
+
+- No metric export: no reader, no OTLP metric exporter, no
+  synchronous counter/histogram factories. Counters and histograms
+  are recorded in-process only.
+- No `io.opentelemetry.kotlin:core` artifact (404s); no custom
+  `Sampler` from public API; no OTLP compression; no skip-verify;
+  no batch-queue drop counter. See README.md for the full list.

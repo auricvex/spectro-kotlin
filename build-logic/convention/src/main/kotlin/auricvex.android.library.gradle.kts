@@ -49,6 +49,11 @@ android {
     kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+            // The whole OpenTelemetry Kotlin SDK is @ExperimentalApi.
+            // spectro-kotlin opts in module-wide so its public API
+            // never exposes an OTel type (and never forces the opt-in
+            // on consumers); the opt-in lives here, not per file.
+            optIn.add("io.opentelemetry.kotlin.ExperimentalApi")
         }
         // Strict explicit API mode: every public declaration needs
         // an explicit visibility modifier and return type. This is

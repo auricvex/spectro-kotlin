@@ -10,29 +10,48 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import tech.auricvex.spectro.Formality
-import tech.auricvex.spectro.GreetError
-import tech.auricvex.spectro.Greeter
-import tech.auricvex.spectro.greet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import tech.auricvex.spectro.Spectro
+import tech.auricvex.spectro.SpectroOkHttpInterceptor
 
+/**
+ * Sample app: initialises spectro console-only (no endpoint, so
+ * spans and logs print to Logcat), then demonstrates a traced unit
+ * of work and a traced HTTP fetch. Watch Logcat for the span and
+ * log output — the trace ID shown here is the one to grep for.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Spectro.init {
+            serviceName = "spectro-sample"
+            serviceVersion = "0.1.0"
+            environment = "development"
+        }
+        Spectro.autoFlushOnBackground()
         setContent {
             MaterialTheme {
-                GreetingScreen()
+                SampleScreen()
             }
         }
+    }
+
+    override fun onDestroy() {
+        Spectro.shutdown()
+        super.onDestroy()
     }
 }
 
@@ -40,50 +59,114 @@ class MainActivity : ComponentActivity() {
 // function-naming flags them, so this one is suppressed, not renamed.
 @Suppress("ktlint:standard:function-naming")
 @Composable
-fun GreetingScreen() {
-    var name by remember { mutableStateOf("Ade") }
-    var message by remember { mutableStateOf("") }
-    var served by remember { mutableIntStateOf(0) }
-    val greeter = remember { Greeter(Formality.Formal) }
+fun SampleScreen() {
+    var status by remember { mutableStateOf("Initialised, console-only (no endpoint)") }
+    var lastTraceId by remember { mutableStateOf("-") }
+    var lastResult by remember { mutableStateOf("-") }
+    val scope = rememberCoroutineScope()
+    val client =
+        remember {
+            OkHttpClient
+                .Builder()
+                .addInterceptor(SpectroOkHttpInterceptor())
+                .build()
+        }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Library sample", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Name") },
+        Text("Spectro sample", style = MaterialTheme.typography.headlineSmall)
+        Text(status, style = MaterialTheme.typography.bodyMedium)
+        Text("Last trace ID: $lastTraceId", style = MaterialTheme.typography.bodyMedium)
+        Text("Last result: $lastResult", style = MaterialTheme.typography.bodyMedium)
+
+        Button(onClick = {
+            scope.launch(Dispatchers.IO) {
+                runTracedWork { traceId, result ->
+                    lastTraceId = traceId
+                    lastResult = result
+                }
+            }
+        }) {
+            Text("Run traced work")
+        }
+
+        Button(onClick = {
+            scope.launch(Dispatchers.IO) {
+                fetchWithTracing(client) { result ->
+                    lastResult = result
+                    status = "Fetch done — the CLIENT span is in Logcat"
+                }
+            }
+        }) {
+            Text("Fetch with tracing")
+        }
+
+        Button(
+            onClick = {
+                scope.launch(Dispatchers.IO) {
+                    flushNow { result -> lastResult = result }
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Flush")
+        }
+    }
+}
+
+/** A traced unit of work: a span, a child span, a log, and a counter. */
+private suspend fun runTracedWork(update: (traceId: String, result: String) -> Unit) {
+    val tracer = Spectro.tracer("sample")
+    val logger = Spectro.logger("sample")
+    val metrics = Spectro.metrics()
+    var traceId = "-"
+    tracer.span("sample.work") { span ->
+        traceId = span.traceId
+        span.setAttribute("work.item", "demo")
+        // A secret-looking attribute: redaction must replace it
+        // before export (check Logcat).
+        span.setAttribute("authorization", "Bearer not-a-real-token")
+        logger.info("working inside the span")
+        tracer.span("sample.child") {
+            Thread.sleep(50)
+        }
+    }
+    metrics.longCounter("sample_work_total").add(1)
+    val report = Spectro.current()?.flush()
+    withContext(Dispatchers.Main) {
+        update(traceId, "traced work done, flush success=${report?.success}")
+    }
+}
+
+/** A traced HTTP fetch through the interceptor. */
+private suspend fun fetchWithTracing(
+    client: OkHttpClient,
+    update: (result: String) -> Unit,
+) {
+    val result =
+        try {
+            val response =
+                client
+                    .newCall(
+                        Request.Builder().url("https://example.com").build(),
+                    ).execute()
+            response.use { "HTTP ${it.code}" }
+        } catch (e: Exception) {
+            "fetch failed: ${e.message}"
+        }
+    withContext(Dispatchers.Main) {
+        update(result)
+    }
+}
+
+private suspend fun flushNow(update: (result: String) -> Unit) {
+    val report = Spectro.current()?.flush()
+    withContext(Dispatchers.Main) {
+        update(
+            "flush success=${report?.success}, " +
+                "errors=${report?.diagnostics?.exportErrors?.size ?: 0}",
         )
-        Button(onClick = {
-            message =
-                try {
-                    greet(name).message
-                } catch (error: GreetError) {
-                    "Error: ${error.message}"
-                }
-        }) {
-            Text("Greet (casual)")
-        }
-        Button(onClick = {
-            message =
-                try {
-                    val greeting = greeter.greet(name)
-                    served = greeter.greetingsServed
-                    greeting.message
-                } catch (error: GreetError) {
-                    "Error: ${error.message}"
-                }
-        }) {
-            Text("Greet (formal, via Greeter)")
-        }
-        if (message.isNotEmpty()) {
-            Text(message, style = MaterialTheme.typography.bodyLarge)
-        }
-        if (served > 0) {
-            Text("Greetings served: $served")
-        }
     }
 }
