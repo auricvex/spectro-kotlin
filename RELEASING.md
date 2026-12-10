@@ -11,22 +11,26 @@ release is deliberately not enabled.
 ## One-time setup
 
 Done already (2026-12-10): the GPG key, its publication on the
-keyservers, and the three signing secrets (below).
+keyservers, the three signing secrets (below), the Central Portal
+account, the namespace, and the Portal user token. 0.1.0 is LIVE
+on Maven Central since 2026-12-10 20:08 WIB (tag `v0.1.0`,
+Release workflow green).
 
-Still to do before the first live publish — Ade only, no one else
-can do these:
-
-- Central Portal account + namespace `tech.auricvex.spectro`:
-  create an account at central.sonatype.com (sign up with GitHub),
-  request the namespace, and verify it with a DNS TXT record on
-  `spectro.auricvex.tech` holding the verification key the Portal
-  assigns when the namespace is requested. Add the TXT record in
-  Cloudflare (auricvex.tech zone) *before* confirming verification
-  in the Portal, or the cached NXDOMAIN delays it. No published
-  artifact exists under `tech.auricvex.spectro` or
-  `io.github.auricvex` (checked on search.maven.org 2026-12-10),
-  but only the Portal request proves the namespace is claimable.
-  Fallback if the Portal ever rejects the namespace:
+- Central Portal account + namespace `tech.auricvex` (ROOT,
+  verified 2026-12-10): account at central.sonatype.com (signed
+  up with GitHub), namespace requested in the Portal, verified
+  with a DNS TXT record on the `auricvex.tech` apex — host
+  `auricvex.tech`, value `nliqx4yqsk` — added in Cloudflare
+  (auricvex.tech zone) *before* confirming verification in the
+  Portal.
+- Correction — read this before the next release: do NOT request
+  `tech.auricvex.spectro` separately, and do NOT put the TXT
+  record on `spectro.auricvex.tech`. A parent namespace
+  authorizes all its children, so `tech.auricvex.spectro` and
+  any future `tech.auricvex.*` group publish under the one
+  `tech.auricvex` verification. The earlier draft of this doc
+  said the opposite; it was wrong.
+  Fallback if the Portal ever rejects a namespace:
   `io.github.auricvex` (auto-verified via GitHub sign-up), which
   would mean changing `coordinates()` — do not switch silently.
 - Central Portal user token: in the Portal (Account -> Generate

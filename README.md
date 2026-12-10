@@ -219,9 +219,16 @@ uploads a signed deployment on every `v*` tag. Releases are manual:
 the deployment sits in the Central Portal until it is published
 there by hand. See `RELEASING.md` for the full setup — namespace
 verification, the signing key, the Portal user token, and how to cut
-a release. 0.1.0 is not on Maven Central yet: the Portal account,
-namespace claim, and token are still Ade's to do, and no live publish
-happens until he approves it.
+a release. 0.1.0 is LIVE on Maven Central since 2026-12-10
+20:08 WIB:
+
+```kotlin
+implementation("tech.auricvex.spectro:spectro-kotlin:0.1.0")
+```
+
+The verified namespace is the root `tech.auricvex` (DNS TXT on
+the `auricvex.tech` apex), which authorizes `tech.auricvex.spectro`
+and any future `tech.auricvex.*` group.
 
 ## Versioning
 
