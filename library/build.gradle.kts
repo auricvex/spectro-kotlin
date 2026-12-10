@@ -178,7 +178,7 @@ detekt {
 // which logback 1.5.x requires.
 configurations.named("ktlint") {
     resolutionStrategy {
-        force("ch.qos.logback:logback-classic:1.6.8", "ch.qos.logback:logback-core:1.5.34")
+        force("ch.qos.logback:logback-classic:1.6.8", "ch.qos.logback:logback-core:1.6.8")
     }
 }
 
