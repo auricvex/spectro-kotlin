@@ -5,7 +5,7 @@
         id="ObsoleteLintCustomCheck"
         message="Library lint checks reference invalid APIs; these checks **will be skipped**!&#xA;&#xA;Lint found an issue registry (`androidx.lifecycle.lint.LifecycleRuntimeIssueRegistry`)&#xA;which contains some references to invalid API:&#xA;org.jetbrains.kotlin.asJava.elements.KtLightModifierList#getKotlinOrigin(): org.jetbrains.kotlin.psi.KtModifierList&#xA;(Referenced from androidx/lifecycle/lint/LifecycleWhenChecksKt.class)&#xA;&#xA;Therefore, this lint check library is **not** included&#xA;in analysis. This affects the following lint checks:&#xA;`UnsafeLifecycleWhenUsage`,`RepeatOnLifecycleWrongUsage`&#xA;&#xA;To use this lint check, upgrade to a more recent version&#xA;of the library.">
         <location
-            file="$GRADLE_USER_HOME/caches/9.9.3/transforms/734af9b91a7058f450b7e2d20eb7e2f3/transformed/lifecycle-runtime-release/jars/lint.jar"/>
+            file="$GRADLE_USER_HOME/caches/9.9.4/transforms/e89f05606eb4aa10b62ff6bcc0d783c0/transformed/lifecycle-runtime-release/jars/lint.jar"/>
     </issue>
 
 </issues>
