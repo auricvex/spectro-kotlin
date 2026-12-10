@@ -32,7 +32,7 @@ otelKotlin = "0.11.0"
 # kotlinx-coroutines 1.10.2 matches the OTel Kotlin SDK build;
 # lifecycle-process 2.9.3 for the background-flush helper.
 okhttp = "5.0.0"
-kotlinxCoroutines = "1.10.2"
+kotlinxCoroutines = "1.11.0"
 lifecycle = "2.9.3"
 # Patched versions of transitive build-tooling deps (guava, Bouncy
 # Castle, jose4j, JDOM, Commons Lang, HttpClient). AGP / the Kotlin
