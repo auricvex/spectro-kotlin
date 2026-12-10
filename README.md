@@ -63,6 +63,7 @@ Run `./scripts/check-prereqs.sh` to verify the host, or `just setup`.
 | `environment` | `null` | Reported as `deployment.environment.name` |
 | `endpoint` | `null` | OTLP/HTTP base URL; `null` means console-only |
 | `tracesEndpoint` / `logsEndpoint` | `endpoint` | Per-signal endpoints; a signal with its own endpoint exports on its own |
+| `relay` | `null` | Relay mode: `relay { baseUrl, tokenProvider, maxExportBatchSize }`; mutually exclusive with `endpoint` / `tracesEndpoint` / `logsEndpoint` / `bearerToken`. See [Relay mode](#relay-mode-family-hub-otlp-relay) |
 | `bearerToken` | `null` | `Authorization: Bearer …` on every export |
 | `headers` | `{}` | Extra headers on every export |
 | `timeoutMs` | `10000` | HTTP export request timeout |
@@ -77,7 +78,7 @@ Run `./scripts/check-prereqs.sh` to verify the host, or `just setup`.
 | `tracesEnabled` / `logsEnabled` / `metricsEnabled` | `true` | Disable a signal |
 | `resourceAttributes` | `{}` | Extra resource attributes; explicit values win |
 | `applicationContext` | `null` | Best-effort `app.version` detection; never fails init |
-| `batchScheduleDelayMs` / `batchMaxQueueSize` / `batchMaxExportBatchSize` | `5000` / `2048` / `512` | Batch processor settings |
+| `batchScheduleDelayMs` / `batchMaxQueueSize` / `batchMaxExportBatchSize` | `5000` / `2048` / `512` | Batch processor settings; in relay mode the batch size comes from `relay.maxExportBatchSize` (default 256) instead |
 | `serviceInstanceId` | generated UUID | `service.instance.id`; set it for stable identity |
 | `onError` | `null` | Called on export/shutdown failure; must not throw |
 
@@ -95,6 +96,9 @@ bearer_token = "${OTEL_TOKEN}"        # ${VAR} and ${VAR:-default}; unset fails,
 [tracer_provider]
 sampler = "parentbased_traceidratio"
 sampler_arg = 0.25
+
+[relay]
+base_url = "https://hub.auricvex.tech"
 
 [redaction]
 mode = "standard"
@@ -148,13 +152,47 @@ metrics.longGauge("queue_depth").record(7)
 metrics.longHistogram("request_duration_ms", unit = "ms").record(120)
 ```
 
-**Known gap — OTel Kotlin SDK 0.11.0 has no metric export.** There is no metric reader, no periodic reader, and no OTLP metric exporter in the SDK, and its public `Meter` API has no synchronous counter or histogram factory at all. So in 0.1.0 no metric can leave the process: gauges and up-down counters are recorded in the SDK's storage, counters and histograms are recorded in spectro's own in-process store, and everything is visible in `metrics.snapshot()` and in tests. When the SDK ships a reader, these instruments will export without an API change — the names, units, and descriptions are already the OTel ones. Observable instruments are deliberately omitted in 0.1.0: their callbacks never fire without a metric reader.
+**Known gap — OTel Kotlin SDK 0.11.0 has no metric export.** There is no metric reader, no periodic reader, and no OTLP metric exporter in the SDK, and its public `Meter` API has no synchronous counter or histogram factory at all. So no metric can leave the process, in direct mode or in relay mode (the relay has no `/v1/metrics` endpoint either): gauges and up-down counters are recorded in the SDK's storage, counters and histograms are recorded in spectro's own in-process store, and everything is visible in `metrics.snapshot()` and in tests. When the SDK ships a reader, these instruments will export without an API change — the names, units, and descriptions are already the OTel ones. Observable instruments are deliberately omitted: their callbacks never fire without a metric reader.
 
 ## Guard, flush, shutdown
 
 `Guard` owns the SDK instance. `flush()` flushes all three signals and reports the first export error plus diagnostics (`FlushReport(success, firstError, diagnostics)`); `shutdown()` / `close()` flushes then stops the SDK, idempotently. Android has no process shutdown — call `Spectro.autoFlushOnBackground()` once (from `Application.onCreate`) to flush when the app backgrounds, or call `flush()` yourself at a natural boundary.
 
 `Guard.diagnostics()` is the shutdown-diagnostics snapshot: export errors (capped at 100), spans dropped by drop rules, spans rescued by keep rules, attributes redacted. (`droppedByBatchQueue` is always 0 on SDK 0.11.0 — the SDK exposes no batch-queue drop counter.)
+
+## Relay mode (Family Hub OTLP relay)
+
+An Android app cannot hold an OTLP credential: anything shipped in the APK can be extracted, so a Grafana token embedded in the app is public the moment it ships. Relay mode sends traces and logs to a relay running inside the Family Hub server instead of directly to an OTLP endpoint. The server validates the per-device Family Hub access token, enforces per-device limits, and forwards the batch to Grafana with the server-side token. The Grafana token never leaves the server.
+
+```kotlin
+val guard = Spectro.init {
+    serviceName = "family-hub"
+    relay {
+        baseUrl = "https://hub.auricvex.tech"
+        tokenProvider = TokenProvider { tokenRepository.currentToken() }
+        // maxExportBatchSize = 256        // the default; range 1..2000
+    }
+}
+```
+
+`TokenProvider` is a `fun interface` with one suspend method, `provideToken(): String?`, called once per export attempt — including on retries, so a retried batch can pick up a rotated token. It returns the current device access token, or `null` when there is none (e.g. the user is logged out). Refresh is the app's job, on its own schedule; there is no force-refresh call. The provider must never return a refresh token, must complete quickly (calls are bounded at 5 seconds), and must never throw — a timeout or a throw degrades to an unauthenticated send, exactly like a `null` return. No token value, prefix, or length is ever logged.
+
+Relay mode and direct OTLP mode are mutually exclusive: setting `relay` together with `endpoint`, `tracesEndpoint`, `logsEndpoint`, or `bearerToken` fails `init` with `InvalidConfig`. The base URL must not end in `/v1/traces` or `/v1/logs` — the exporter appends the signal path itself. A TOML config file can set the base URL only, under a `[relay]` section with a `base_url` key; the provider is always code-supplied, never file-settable. Builder precedence is unchanged (builder > file > defaults). Direct mode is byte-for-byte unchanged: same exporter construction, same behaviour.
+
+Relay mode uses the stock OTLP exporter, configured differently (endpoint, per-request header, 256-item batch cap) — there is no custom exporter, no byte chunking, and no backoff state machine in the library. The relay accepts gzip (the exporter gzips every request and offers no switch). `tracesEnabled` / `logsEnabled` keep their meaning; metrics are recorded in-process and never exported, in relay mode exactly as in direct mode. The client never sets a `device.id` resource attribute — the relay stamps it server-side and drops any client-claimed value.
+
+**What the client can and cannot see — read this before relying on relay mode.** The stock exporter owns response handling, and the library cannot observe it:
+
+- **401 / 403** (missing, expired, or revoked token): the batch is dropped, no retry, no re-authentication, no signal to the library or the app. Every scheduled batch is sent once with the current token; recovery is automatic when the app's token flow rotates the token. A persistent 401 costs one round trip per scheduled batch per signal and no rate-limit quota (the relay rejects at authentication, before the quota check). It is visible only as absent telemetry in Grafana and as auth rejections in the server-side relay stats.
+- **429 / 502 / 503 / 504**: the SDK retries the batch on its own schedule — up to 8 attempts, waits 30 s → 60 s → 120 s → 240 s → 480 s → 600 s → 600 s (~35 minutes worst case). The relay's 60-second `Retry-After` is not enforced by the client. A network failure (transport error) is retried the same way, and is the one failure the client does see: the SDK reports `OTLP export failed` through the existing transport-error path.
+- **200 with `partial_success`**: a partially-dropped batch looks exactly like a fully accepted batch to the client. No counter, no callback, no log records the rejected spans; the server-side relay stats are the only record.
+- **400 / 413 / 415 / 404 / 405**: the batch is dropped, no retry, nothing reported. A 413 means the batch exceeded the relay's 1 MiB body cap — the 256-item default makes that unlikely, but a batch of unusually large spans can still trip it; the fix is a smaller `maxExportBatchSize`, not a retry. A 404 in practice means the base URL is wrong, and it is silent: the defence is the fake-relay integration test proving a correct config delivers end to end.
+- **Diagnostics in relay mode are token-supply counters only** (`tokenProviderCalls`, `tokenProviderNulls`, `tokenProviderTimeouts`, `tokenProviderThrows` in `Guard.diagnostics()`). There are no counters for requests sent, batches accepted, or batches dropped by status — the stock exporter gives the library none of those numbers.
+
+Two things are still open, stated plainly rather than papered over:
+
+- **DPoP is TBC.** Relay mode sends plain `Authorization: Bearer <token>`, exactly what the relay's client contract prescribes. Family Hub access tokens are DPoP-bound, and every token flow in the Family Hub server requires a per-request DPoP proof — but the relay's authenticator itself is not written yet, so whether it requires a proof header cannot be confirmed from code. If it does, relay mode to Family Hub is blocked pending a follow-up spec (the provider seam would have to grow to supply a proof). Do not ship relay mode to the Family Hub app until the end-to-end check against the real relay has passed.
+- **Queue-full policy deviates from the relay contract.** When the batch processor's bounded queue (default 2,048) is full, the SDK drops the newest record, not the oldest — verified from the SDK 0.11.0 source (`BatchTelemetryProcessor` drops on `trySend` when full). The relay contract wants oldest-dropped-first. The deviation is accepted in v1 (a 2,048-deep queue makes full-queue drops rare) and documented here; a custom processor is v1.1 scope, not v1.
 
 ## OkHttp interceptor
 
@@ -192,7 +230,7 @@ telemetry.reset()
 telemetry.shutdown()
 ```
 
-57 JVM unit tests cover the library (`just test`); the sample's instrumented test runs the same behaviour on the emulator (`./gradlew :sample:connectedDebugAndroidTest`, locally only).
+98 JVM unit tests cover the library (`just test`); the sample's instrumented test runs the same behaviour on the emulator (`./gradlew :sample:connectedDebugAndroidTest`, locally only). Relay mode is covered against a fake relay (MockWebServer) in `RelayModeTest` and `RelayIntegrationTest`, including the slow retry tests (tagged `slow`).
 
 ## Known SDK gaps (OTel Kotlin 0.11.0)
 
@@ -203,17 +241,18 @@ Found by reading the 0.11.0 sources, not by guessing — spectro wraps the SDK, 
 - **Custom samplers cannot be written from public API** — the sampling-result implementation is internal, so rule-based sampling uses the SDK's composable samplers plus the span processor for end-time rules.
 - **No OTLP compression option; no skip-verify** — `configureTls` covers a custom CA and mTLS only. Deliberate: a local collector with a self-signed certificate gets a CA file, not a bypass.
 - **No batch-queue drop counter** — `droppedByBatchQueue` is always 0.
+- **Batch-queue drops lose the newest record, not the oldest** — the SDK's bounded channel drops on `trySend` when full (verified from the 0.11.0 source). The relay contract wants oldest-dropped-first; the deviation is accepted in relay v1 (see [Relay mode](#relay-mode-family-hub-otlp-relay)).
 - **Unit-test variant quirk** — AGP resolves KMP dependencies to their `-android` AAR variants on the JVM unit-test classpath, and the SDK's Android clock calls `android.os.SystemClock`, which throws "not mocked" on plain JVM. The library substitutes every `io.opentelemetry.kotlin` module with its `-jvm` artifact for unit tests only (see `library/build.gradle.kts`); the main build and the published POM keep the `-android` variants. Downstream consumers need the same substitution in their own unit-test configurations if their JVM tests touch `TestTelemetry` (or any OTel Kotlin API).
 - **Kotlin version for consumers** — the library is built with Kotlin 2.5.0, and a consumer on Kotlin 2.4.20 (AGP 9.5.3 + the Compose plugin 2.4.20, the Family Hub shape) compiles and passes against it: the 2.4.20 compiler reads 2.5.0 metadata. Verified 2026-12-10 with a minimal 2.4.20 consumer (1 test, green). A consumer with no Kotlin plugin configured at all falls back to the compiler Gradle embeds (2.2.0), which cannot read 2.5.0 metadata — every real app configures a Kotlin version, so this only bites a bare project.
 - Trace flags on spans are `03` (sampled + random trace ID), not `01` — the SDK marks randomly generated trace IDs with the random bit.
 
 ## Publishing
 
-`publishToMavenLocal` lands the AAR + sources + Javadoc jars + POM + `.module` under `tech/auricvex/spectro/spectro-kotlin/0.1.0/`.
+`publishToMavenLocal` lands the AAR + sources + Javadoc jars + POM + `.module` under `tech/auricvex/spectro/spectro-kotlin/0.2.0/`.
 
 Maven Central: the vanniktech 0.37.0 wiring is in place
 (`publishToMavenCentral()` in `library/build.gradle.kts`,
-`coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.1.0")`,
+`coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.2.0")`,
 GPG signing when a key is present) and `.github/workflows/release.yml`
 uploads a signed deployment on every `v*` tag. Releases are manual:
 the deployment sits in the Central Portal until it is published
@@ -232,4 +271,4 @@ and any future `tech.auricvex.*` group.
 
 ## Versioning
 
-Pre-1.0: the milestone is "v1.0" (the spectro v1.0 scope), the version is 0.1.0 — matching spectro (Rust) shipping its v1.0 scope as 0.1.0/0.2.0.
+Pre-1.0: the milestone is "v1.0" (the spectro v1.0 scope), the version is 0.2.0 — matching spectro (Rust) shipping its v1.0 scope as 0.1.0/0.2.0.

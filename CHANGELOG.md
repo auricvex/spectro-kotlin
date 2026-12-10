@@ -8,6 +8,53 @@ for the Kotlin API surface.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- Relay mode: send traces and logs through the Family Hub OTLP relay
+  instead of directly to an OTLP endpoint, using the stock OTLP
+  exporter. Configure with
+  `relay { baseUrl = "https://hub.auricvex.tech"; tokenProvider = ... }`.
+  The app's Family Hub device token authenticates each request; the
+  Grafana token never leaves the server. Direct OTLP mode is unchanged.
+  Note: with the stock exporter the client cannot observe relay response
+  codes — a 401 drops the batch silently with no retry, a 429 is retried
+  on the SDK's own schedule, and `partial_success` is not visible to the
+  client. See the README's relay section.
+- Token-supply diagnostics in `Guard.diagnostics()`: provider calls,
+  null returns, timeouts, throws. There are no per-status relay
+  counters — the stock exporter gives the library none of those numbers.
+- TOML `[relay]` section (`base_url` only); the token provider is always
+  code-supplied, never file-settable.
+- Relay-mode tests against a fake relay (MockWebServer): token injection
+  per request, provider null/timeout/throw fail-open, gzip protobuf
+  decoding, paths, `partial_success` invisibility, 429 retry with a
+  fresh token, persistent 401 with automatic recovery, client-error
+  silence, network-failure retry, oversize-batch 413, config validation,
+  plus a fake-relay integration test and an instrumented smoke test.
+
+### Fixed
+
+- An unparseable endpoint or relay base URL (e.g. `::::`) leaked
+  `URISyntaxException` instead of failing as `InvalidConfig`.
+
+### Known limitations
+
+- DPoP is TBC: relay mode sends plain `Authorization: Bearer`. Family
+  Hub tokens are DPoP-bound, but the relay's authenticator is not written
+  yet, so whether it requires a DPoP proof header cannot be confirmed
+  from code. If it does, relay mode to Family Hub is blocked pending a
+  follow-up spec — do not ship relay mode to the Family Hub app until the
+  end-to-end check against the real relay has passed.
+- When the batch processor's queue is full, the SDK drops the newest
+  record, not the oldest — a deviation from the relay contract, accepted
+  in v1 and documented in the README.
+- A network failure is retried by the SDK worker like a 429 (up to 8
+  attempts, ~35 minutes worst case), not dropped immediately — verified
+  from the SDK 0.11.0 source and proved live against a restarted fake
+  relay.
+
 ## [0.1.0] - 2026-12-10
 
 The spectro v1.0 scope, as 0.1.0 — a pure-Kotlin Android port of
