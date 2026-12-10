@@ -50,7 +50,7 @@ can do these:
 | `MAVEN_CENTRAL_USERNAME` | Central Portal user token username |
 | `MAVEN_CENTRAL_PASSWORD` | Central Portal user token password |
 | `MAVEN_CENTRAL_SIGNING_KEY` | ASCII-armored GPG private key |
-| `MAVEN_CENTRAL_SIGNING_KEY_ID` | `0F8E6D2041C26B99` |
+| `MAVEN_CENTRAL_SIGNING_KEY_ID` | `41C26B99` (short key id: last 8 hex of `0F8E6D2041C26B99` — Gradle rejects the 16-char long form) |
 | `MAVEN_CENTRAL_SIGNING_PASSWORD` | GPG key passphrase |
 
 If any of them is missing, a tag-triggered release fails loudly

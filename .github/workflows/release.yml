@@ -16,7 +16,7 @@ name: Release
 #   MAVEN_CENTRAL_USERNAME          Central Portal user token username
 #   MAVEN_CENTRAL_PASSWORD          Central Portal user token password
 #   MAVEN_CENTRAL_SIGNING_KEY       ASCII-armored GPG private key
-#   MAVEN_CENTRAL_SIGNING_KEY_ID    GPG key id (0F8E6D2041C26B99)
+#   MAVEN_CENTRAL_SIGNING_KEY_ID    GPG key id, short 8-hex form (41C26B99)
 #   MAVEN_CENTRAL_SIGNING_PASSWORD  GPG key passphrase
 # A tag push fails loudly if any of them is missing. A dry run needs
 # only the three signing secrets. See RELEASING.md.
