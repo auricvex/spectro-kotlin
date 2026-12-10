@@ -1,0 +1,44 @@
+public final class tech/auricvex/spectro/Formality : java/lang/Enum {
+	public static final field Casual Ltech/auricvex/spectro/Formality;
+	public static final field Formal Ltech/auricvex/spectro/Formality;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ltech/auricvex/spectro/Formality;
+	public static fun values ()[Ltech/auricvex/spectro/Formality;
+}
+
+public abstract class tech/auricvex/spectro/GreetError : java/lang/Exception {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class tech/auricvex/spectro/GreetError$EmptyName : tech/auricvex/spectro/GreetError {
+	public fun <init> ()V
+}
+
+public final class tech/auricvex/spectro/GreetError$NameTooLong : tech/auricvex/spectro/GreetError {
+	public fun <init> (J)V
+	public final fun getCount ()J
+}
+
+public final class tech/auricvex/spectro/Greeter {
+	public fun <init> (Ltech/auricvex/spectro/Formality;)V
+	public final fun getGreetingsServed ()I
+	public final fun greet (Ljava/lang/String;)Ltech/auricvex/spectro/Greeting;
+}
+
+public final class tech/auricvex/spectro/Greeting {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ltech/auricvex/spectro/Greeting;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/Greeting;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ltech/auricvex/spectro/Greeting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class tech/auricvex/spectro/LibraryTemplateKt {
+	public static final fun greet (Ljava/lang/String;)Ltech/auricvex/spectro/Greeting;
+}
+

@@ -1,0 +1,15 @@
+# Gradle / Android
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+
+# Keystores and signing (a library AAR needs no signing, but a consumer
+# sample or a release keystore must never be committed)
+*.jks
+*.keystore
+
+# macOS
+.DS_Store
