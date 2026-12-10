@@ -209,7 +209,19 @@ Found by reading the 0.11.0 sources, not by guessing — spectro wraps the SDK, 
 
 ## Publishing
 
-`publishToMavenLocal` lands the AAR + sources + Javadoc jars + POM + `.module` under `tech/auricvex/spectro/spectro-kotlin/0.1.0/`. Maven Central is a separate step: claim a namespace, add GPG signing, wire the Central Portal credentials. The template's vanniktech publishing wiring is kept, just not published yet.
+`publishToMavenLocal` lands the AAR + sources + Javadoc jars + POM + `.module` under `tech/auricvex/spectro/spectro-kotlin/0.1.0/`.
+
+Maven Central: the vanniktech 0.37.0 wiring is in place
+(`publishToMavenCentral()` in `library/build.gradle.kts`,
+`coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.1.0")`,
+GPG signing when a key is present) and `.github/workflows/release.yml`
+uploads a signed deployment on every `v*` tag. Releases are manual:
+the deployment sits in the Central Portal until it is published
+there by hand. See `RELEASING.md` for the full setup — namespace
+verification, the signing key, the Portal user token, and how to cut
+a release. 0.1.0 is not on Maven Central yet: the Portal account,
+namespace claim, and token are still Ade's to do, and no live publish
+happens until he approves it.
 
 ## Versioning
 

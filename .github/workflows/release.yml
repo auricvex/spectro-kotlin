@@ -1,0 +1,126 @@
+name: Release
+
+# Cut a release: git tag v0.1.0 && git push origin v0.1.0
+# Uploads a signed deployment to Maven Central via the vanniktech
+# plugin (publishToMavenCentral, MANUAL release) and attaches the AAR
+# to a GitHub Release. The deployment sits in the Central Portal until
+# it is published there by hand -- nothing auto-releases.
+#
+# Dry run: Actions -> Release -> Run workflow, dry_run=true. Runs the
+# full check gate and a signed publishToMavenLocal, verifies the
+# artifacts and their GPG signatures against the public key as
+# published on the keyservers (the same check Central performs), and
+# uploads nothing to Central.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   MAVEN_CENTRAL_USERNAME          Central Portal user token username
+#   MAVEN_CENTRAL_PASSWORD          Central Portal user token password
+#   MAVEN_CENTRAL_SIGNING_KEY       ASCII-armored GPG private key
+#   MAVEN_CENTRAL_SIGNING_KEY_ID    GPG key id (0F8E6D2041C26B99)
+#   MAVEN_CENTRAL_SIGNING_PASSWORD  GPG key passphrase
+# A tag push fails loudly if any of them is missing. A dry run needs
+# only the three signing secrets. See RELEASING.md.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: verify the signed publication, upload nothing to Central"
+        required: true
+        type: boolean
+        default: true
+
+# Least privilege: creating the GitHub Release needs contents:write.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"
+
+      - uses: gradle/actions/wrapper-validation@v6
+
+      - name: Check release secrets are present
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_CENTRAL_SIGNING_KEY: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY }}
+          MAVEN_CENTRAL_SIGNING_KEY_ID: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY_ID }}
+          MAVEN_CENTRAL_SIGNING_PASSWORD: ${{ secrets.MAVEN_CENTRAL_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for v in MAVEN_CENTRAL_SIGNING_KEY MAVEN_CENTRAL_SIGNING_KEY_ID MAVEN_CENTRAL_SIGNING_PASSWORD; do
+            [ -n "${!v:-}" ] || missing+=("$v")
+          done
+          if [ "${{ github.event_name }}" = "push" ]; then
+            for v in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+              [ -n "${!v:-}" ] || missing+=("$v")
+            done
+          fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Missing required secrets: ${missing[*]} -- see RELEASING.md"
+            exit 1
+          fi
+
+      - name: Run check gate
+        run: ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck :library:apiCheck :library:testDebugUnitTest :library:assembleRelease
+
+      - name: Signed publish to Maven Local and verify
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_CENTRAL_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew :library:publishToMavenLocal
+          # Version is hardcoded here; keep in step with coordinates()
+          # in library/build.gradle.kts.
+          PUB="$HOME/.m2/repository/tech/auricvex/spectro/spectro-kotlin/0.1.0"
+          for f in spectro-kotlin-0.1.0.aar spectro-kotlin-0.1.0-sources.jar spectro-kotlin-0.1.0-javadoc.jar spectro-kotlin-0.1.0.pom spectro-kotlin-0.1.0.module; do
+            test -f "$PUB/$f" || { echo "missing artifact: $f"; exit 1; }
+            test -f "$PUB/$f.asc" || { echo "missing signature: $f.asc"; exit 1; }
+          done
+          # Verify each signature against the public key as published
+          # on the keyservers -- the same check Central performs.
+          GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
+          curl -fsSL "https://keys.openpgp.org/vks/v1/by-fingerprint/2ACB83C5CEF4CCFCF12485ED0F8E6D2041C26B99" | gpg --import
+          for f in spectro-kotlin-0.1.0.aar spectro-kotlin-0.1.0-sources.jar spectro-kotlin-0.1.0-javadoc.jar spectro-kotlin-0.1.0.pom spectro-kotlin-0.1.0.module; do
+            gpg --verify "$PUB/$f.asc" "$PUB/$f" || { echo "bad signature: $f.asc"; exit 1; }
+          done
+          echo "OK: all artifacts present and signatures verify"
+
+      - name: Upload deployment to Maven Central
+        if: github.event_name == 'push'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_CENTRAL_SIGNING_PASSWORD }}
+        run: ./gradlew :library:publishToMavenCentral
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG_NAME" \
+            --generate-notes \
+            library/build/outputs/aar/library-release.aar

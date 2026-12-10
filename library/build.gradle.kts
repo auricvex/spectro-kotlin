@@ -89,10 +89,18 @@ mavenPublishing {
             developerConnection = "scm:git:ssh://git@github.com/auricvex/spectro-kotlin.git"
         }
     }
-    // Maven Local only: no publishToMavenCentral(), no credentials.
-    // Signing only when a key is present (CI passes one in for a
-    // release); Maven Central claiming + credentials is a separate,
-    // credentialled step.
+    // Maven Central (manual release): publishToMavenCentral() uploads a
+    // deployment that sits in the Central Portal until it is published
+    // there by hand -- it never auto-releases. Automatic release is
+    // deliberately NOT enabled: every release needs Ade's go-ahead in
+    // the Portal after the deployment validates.
+    // Credentials come from Gradle properties / env, never from the
+    // repo: mavenCentralUsername + mavenCentralPassword are the Central
+    // Portal user token (not the login password), signingInMemoryKey (+
+    // signingInMemoryKeyId, signingInMemoryKeyPassword) is the GPG
+    // private key. See RELEASING.md. Signing only when a key is
+    // present, so local publishToMavenLocal works unsigned.
+    publishToMavenCentral()
     if (providers.gradleProperty("signingInMemoryKey").isPresent) {
         signAllPublications()
     }
