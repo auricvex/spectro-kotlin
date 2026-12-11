@@ -1,0 +1,95 @@
+name: Audit
+
+# Weekly only: advisories appear over time, not per commit, and
+# Dependabot already opens PRs for vulnerable dependencies. Running
+# this on every PR mostly duplicated that signal for a billed minute.
+#
+# OSV-Scanner over the Gradle dependency graph. It reads
+# gradle.lockfile files, which this template does not commit (they
+# would churn on every Dependabot bump), so the job generates them
+# in-job via an init script that turns on dependency locking, then
+# scans the library, sample, and build-logic lockfiles. That covers
+# runtime, test, and build-tooling dependencies alike.
+#
+# A finding fails the job. Fix it by bumping/pinning the dependency
+# (see the buildtool-* pins), not by ignoring it. If an advisory is a
+# genuine false positive or unreachable, add an osv-scanner.toml at
+# the repo root with a justification and a short expiry, e.g.:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-yyyy-zzzz"
+#   ignoreUntil = 2027-01-01
+#   reason = "Build-tooling only, never ships; upstream fix pending."
+#
+# Expired ignores fail again, so they cannot rot silently.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - uses: gradle/actions/wrapper-validation@v6
+
+      - name: Generate Gradle lockfiles
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/locking.init.gradle.kts" <<'EOF'
+          allprojects {
+              dependencyLocking {
+                  lockAllConfigurations()
+              }
+          }
+          EOF
+          ./gradlew -I "$RUNNER_TEMP/locking.init.gradle.kts" \
+            dependencies :library:dependencies :sample:dependencies \
+            --write-locks --console=plain -q
+          for f in library/gradle.lockfile sample/gradle.lockfile \
+              build-logic/convention/gradle.lockfile; do
+            test -f "$f" || { echo "::error::lockfile not generated: $f"; exit 1; }
+          done
+
+      # Pinned binary, checksum-verified. Bump version and checksum
+      # together (checksums are in the release's SHA256SUMS asset).
+      - name: Install OSV-Scanner
+        env:
+          OSV_SCANNER_VERSION: "2.7.1"
+          OSV_SCANNER_SHA256: "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          "$RUNNER_TEMP/osv-scanner" --version
+
+      - name: Scan dependencies
+        run: |
+          "$RUNNER_TEMP/osv-scanner" scan source \
+            --lockfile=library/gradle.lockfile \
+            --lockfile=sample/gradle.lockfile \
+            --lockfile=build-logic/convention/gradle.lockfile \
+            .

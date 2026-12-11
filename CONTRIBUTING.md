@@ -31,7 +31,7 @@ just test         # JVM unit tests only
 - **Document public items** — every public class, function, and
   property carries a KDoc comment.
 - **Runtime dependencies are pinned and few** — OTel Kotlin 0.11.0
-  (exact), OkHttp 5.0.0, kotlinx-coroutines 1.10.2, androidx
+  (exact), OkHttp 5.0.0, kotlinx-coroutines 1.11.0, androidx
   lifecycle-process 2.9.3. A new runtime dependency needs a reason
   in the PR description, not just a version bump.
 - **No secrets in the repo** — signing and publishing credentials live

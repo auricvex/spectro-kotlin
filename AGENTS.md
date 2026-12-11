@@ -14,7 +14,7 @@ spectro (Rust) 0.2.0 on the OpenTelemetry Kotlin SDK 0.11.0.
    file over 350 code lines without a reason.
 4. **Runtime dependencies are pinned and few.** OTel Kotlin 0.11.0
    (exact), OkHttp 5.0.0 (`api`: the interceptor is public API),
-   kotlinx-coroutines 1.10.2, androidx lifecycle-process 2.9.3. A new
+   kotlinx-coroutines 1.11.0, androidx lifecycle-process 2.9.3. A new
    runtime dependency needs a reason written down, not just a version
    bump.
 5. **No secrets in the repo.** Signing and publishing credentials live
@@ -26,7 +26,7 @@ spectro (Rust) 0.2.0 on the OpenTelemetry Kotlin SDK 0.11.0.
   put on `PATH` -- if `just` is not found, run
   `export PATH="$HOME/.cargo/bin:$PATH"` first.
 
-- Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.3, JDK 17, Compose BOM
+- Kotlin 2.5.0, AGP 9.5.3, Gradle 9.9.4, JDK 17, Compose BOM
   2026.12.00 (sample only), compileSdk 37.2 / targetSdk 37 /
   minSdk 24, detekt 1.23.8, ktlint Gradle plugin 14.2.0 (engine
   1.5.0), vanniktech maven-publish 0.37.0, Dokka 2.3.0, BCV 0.18.2,
@@ -42,7 +42,7 @@ spectro (Rust) 0.2.0 on the OpenTelemetry Kotlin SDK 0.11.0.
   `build.gradle.kts`, never from a convention plugin or the root build
   file (either breaks configuration with `NoClassDefFoundError`).
 - Buildscript pin blocks (guava, Bouncy Castle, jose4j, JDOM,
-  Commons Lang, HttpClient) are copied whole in all 3 places (root
+  Commons Lang, HttpClient, Jackson) are copied whole in all 3 places (root
   buildscript, each subproject buildscript, build-logic force) as
   `buildtool-*` catalog entries, plus the same set forced on
   `androidLintTool` in both convention plugins. A subproject's
@@ -78,7 +78,7 @@ spectro (Rust) 0.2.0 on the OpenTelemetry Kotlin SDK 0.11.0.
 
 - JVM unit tests in `library/src/test/` (JUnit 5 Jupiter,
   `useJUnitPlatform()`): the base gate. They run on the host JVM —
-  `just test`, the CI Test workflow, and inside `just ci`. They run
+  `just test`, the CI Test job, and inside `just ci`. They run
   against the **JVM variants** of the OTel Kotlin SDK: AGP resolves
   KMP dependencies to their `-android` AARs on the unit-test
   classpath, and the SDK's Android clock calls
@@ -129,13 +129,18 @@ subset reuse, diverging releases).
   block in `library/build.gradle.kts`. vanniktech creates the
   release-variant publication internally — no `singleVariant` block,
   no `afterEvaluate`, no hand-declared `MavenPublication`. GroupId
-  `tech.auricvex.spectro`, artifactId the kebab-case name, version
-  `0.1.0`. The hand-rolled pattern (`maven-publish` +
+  `tech.auricvex.spectro`, artifactId `spectro-kotlin`, version
+  `0.2.0`. The hand-rolled pattern (`maven-publish` +
   `singleVariant("release")` + `afterEvaluate` publication, as in
   android-uniffi-template) is the documented fallback if vanniktech
   ever fights a future AGP.
-- Maven Central is a separate step: claim a namespace, add GPG
-  signing, wire the Central Portal credentials.
+- Maven Central release is wired: `publishToMavenCentral()` (manual
+  release — publish by hand in the Central Portal), tag-triggered
+  `release.yml` (tag must match `coordinates()` version, changelog
+  section required, dry-run dispatch available), weekly OSV-Scanner
+  `audit.yml`, consolidated `ci.yml` (Lint / Test / Build). One-time
+  namespace/GPG/secrets setup is done; see `RELEASING.md`. Never tag
+  or publish without Ade's explicit approval.
 - BCV 0.18.2 is wired in v1 (see README.md): hand-rolled `apiBuild`
   / `apiCheck` / `apiDump` in the library convention plugin, because
   BCV's own registration never fires under AGP 9 (BCV#312). `check`
@@ -152,7 +157,7 @@ subset reuse, diverging releases).
 
 `just ci` passes (including `apiCheck`); `publishToMavenLocal`
 lands the AAR + sources + Javadoc jars + POM + `.module` under
-`tech/auricvex/spectro/spectro-kotlin/0.1.0/`;
+`tech/auricvex/spectro/spectro-kotlin/0.2.0/`;
 `library/api/library.api` is committed and matches the public API;
 no file over 350 code lines; the sample installs and launches on the
 emulator with no `FATAL` and its instrumented test passes; CI is

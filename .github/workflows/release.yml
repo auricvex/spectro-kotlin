@@ -1,44 +1,60 @@
 name: Release
 
-# Cut a release: git tag v0.1.0 && git push origin v0.1.0
+# Cut a release: bump the coordinates() version in
+# library/build.gradle.kts, add a CHANGELOG.md section for it, then
+#   git tag v<version> && git push origin v<version>
 # Uploads a signed deployment to Maven Central via the vanniktech
 # plugin (publishToMavenCentral, MANUAL release) and attaches the AAR
-# to a GitHub Release. The deployment sits in the Central Portal until
-# it is published there by hand -- nothing auto-releases.
+# to a GitHub Release with the changelog section as notes. The
+# deployment sits in the Central Portal until it is published there by
+# hand -- nothing auto-releases. See RELEASING.md.
 #
-# Dry run: Actions -> Release -> Run workflow, dry_run=true. Runs the
-# full check gate and a signed publishToMavenLocal, verifies the
-# artifacts and their GPG signatures against the public key as
-# published on the keyservers (the same check Central performs), and
-# uploads nothing to Central.
+# Dry run: Actions -> Release -> Run workflow, version=<version>,
+# dry_run=true. Runs the full check gate and a publishToMavenLocal,
+# verifies the artifacts (and their GPG signatures, when the signing
+# secrets are present), and uploads nothing. A dry run needs no
+# secrets; without signing secrets it publishes unsigned and warns.
 #
-# Required repository secrets (Settings -> Secrets and variables -> Actions):
+# Required repository secrets for a real release
+# (Settings -> Secrets and variables -> Actions):
 #   MAVEN_CENTRAL_USERNAME          Central Portal user token username
 #   MAVEN_CENTRAL_PASSWORD          Central Portal user token password
 #   MAVEN_CENTRAL_SIGNING_KEY       ASCII-armored GPG private key
 #   MAVEN_CENTRAL_SIGNING_KEY_ID    GPG key id, short 8-hex form (41C26B99)
 #   MAVEN_CENTRAL_SIGNING_PASSWORD  GPG key passphrase
-# A tag push fails loudly if any of them is missing. A dry run needs
-# only the three signing secrets. See RELEASING.md.
+# A non-dry run fails loudly, listing names only, if any are missing.
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
+      version:
+        description: "Version to release (e.g. 0.1.0)"
+        required: true
+        type: string
       dry_run:
-        description: "Dry run: verify the signed publication, upload nothing to Central"
+        description: "Dry run: verify the publication, upload nothing to Central"
         required: true
         type: boolean
         default: true
 
-# Least privilege: creating the GitHub Release needs contents:write.
+# Least privilege: creating the GitHub Release needs contents: write.
 permissions:
   contents: write
 
+# Never cancel a release mid-publish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
+    name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,13 +64,56 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
 
-      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"
+      # A release restores the Gradle cache but never writes it.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - uses: gradle/actions/wrapper-validation@v6
 
+      # Coordinates come from library/build.gradle.kts, never hardcoded
+      # here, so scripts/rename.sh keeps working.
+      - name: Determine version and verify changelog
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          COORDS=$(grep -oE 'coordinates\("[^"]+", "[^"]+", "[^"]+"\)' library/build.gradle.kts | head -n 1)
+          GROUP=$(echo "$COORDS" | sed -E 's/.*"([^"]+)", "([^"]+)", "([^"]+)".*/\1/')
+          ARTIFACT=$(echo "$COORDS" | sed -E 's/.*"([^"]+)", "([^"]+)", "([^"]+)".*/\2/')
+          COORD_VERSION=$(echo "$COORDS" | sed -E 's/.*"([^"]+)", "([^"]+)", "([^"]+)".*/\3/')
+          if [ "$COORD_VERSION" != "$VERSION" ]; then
+            echo "::error::Version mismatch: coordinates() has $COORD_VERSION but release is $VERSION"
+            exit 1
+          fi
+          # The changelog is required: no section, no release.
+          awk -v ver="$VERSION" '
+            BEGIN { gsub(/\./, "\\.", ver) }
+            $0 ~ "^## \\[" ver "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::No CHANGELOG.md section for $VERSION; add one before releasing"
+            exit 1
+          fi
+          {
+            echo "version=$VERSION"
+            echo "tag=v$VERSION"
+            echo "group=$GROUP"
+            echo "artifact=$ARTIFACT"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $GROUP:$ARTIFACT:$VERSION (dry_run=$DRY_RUN)"
+
       - name: Check release secrets are present
+        id: secrets
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -63,52 +122,94 @@ jobs:
           MAVEN_CENTRAL_SIGNING_PASSWORD: ${{ secrets.MAVEN_CENTRAL_SIGNING_PASSWORD }}
         run: |
           set -euo pipefail
-          missing=()
-          for v in MAVEN_CENTRAL_SIGNING_KEY MAVEN_CENTRAL_SIGNING_KEY_ID MAVEN_CENTRAL_SIGNING_PASSWORD; do
-            [ -n "${!v:-}" ] || missing+=("$v")
+          signing=(MAVEN_CENTRAL_SIGNING_KEY MAVEN_CENTRAL_SIGNING_KEY_ID MAVEN_CENTRAL_SIGNING_PASSWORD)
+          present=0
+          for v in "${signing[@]}"; do
+            [ -n "${!v:-}" ] && present=$((present + 1))
           done
-          if [ "${{ github.event_name }}" = "push" ]; then
-            for v in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+          if [ "$DRY_RUN" != "true" ]; then
+            missing=()
+            for v in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD "${signing[@]}"; do
               [ -n "${!v:-}" ] || missing+=("$v")
             done
-          fi
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "Missing required secrets: ${missing[*]} -- see RELEASING.md"
+            if [ "${#missing[@]}" -gt 0 ]; then
+              echo "::error::Missing required secrets: ${missing[*]} -- see RELEASING.md"
+              exit 1
+            fi
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$present" -eq 3 ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$present" -eq 0 ]; then
+            echo "::warning::No signing secrets present; dry run will publish unsigned. A real release requires all five secrets -- see RELEASING.md"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          else
+            missing=()
+            for v in "${signing[@]}"; do
+              [ -n "${!v:-}" ] || missing+=("$v")
+            done
+            echo "::error::Partial signing secrets; missing: ${missing[*]} -- see RELEASING.md"
             exit 1
           fi
 
       - name: Run check gate
-        run: ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck :library:apiCheck :library:testDebugUnitTest :library:assembleRelease
+        run: |
+          ./scripts/check-version-pins.sh
+          ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck :library:apiCheck :library:testDebugUnitTest :library:assembleRelease
 
-      - name: Signed publish to Maven Local and verify
+      - name: Signed publish to Maven Local
+        if: steps.secrets.outputs.signed == 'true'
         env:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.MAVEN_CENTRAL_SIGNING_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_CENTRAL_SIGNING_PASSWORD }}
+        run: ./gradlew :library:publishToMavenLocal
+
+      - name: Unsigned publish to Maven Local (dry run without secrets)
+        if: steps.secrets.outputs.signed != 'true'
+        run: ./gradlew :library:publishToMavenLocal
+
+      - name: Verify published artifacts
+        env:
+          GROUP: ${{ steps.meta.outputs.group }}
+          ARTIFACT: ${{ steps.meta.outputs.artifact }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          SIGNED: ${{ steps.secrets.outputs.signed }}
         run: |
           set -euo pipefail
-          ./gradlew :library:publishToMavenLocal
-          # Version is hardcoded here; keep in step with coordinates()
-          # in library/build.gradle.kts.
-          PUB="$HOME/.m2/repository/tech/auricvex/spectro/spectro-kotlin/0.2.0"
-          for f in spectro-kotlin-0.2.0.aar spectro-kotlin-0.2.0-sources.jar spectro-kotlin-0.2.0-javadoc.jar spectro-kotlin-0.2.0.pom spectro-kotlin-0.2.0.module; do
-            test -f "$PUB/$f" || { echo "missing artifact: $f"; exit 1; }
-            test -f "$PUB/$f.asc" || { echo "missing signature: $f.asc"; exit 1; }
+          PUB="$HOME/.m2/repository/$(echo "$GROUP" | tr . /)/$ARTIFACT/$VERSION"
+          files=(
+            "$ARTIFACT-$VERSION.aar"
+            "$ARTIFACT-$VERSION-sources.jar"
+            "$ARTIFACT-$VERSION-javadoc.jar"
+            "$ARTIFACT-$VERSION.pom"
+            "$ARTIFACT-$VERSION.module"
+          )
+          for f in "${files[@]}"; do
+            test -f "$PUB/$f" || { echo "::error::missing artifact: $f"; exit 1; }
           done
-          # Verify each signature against the public key as published
-          # on the keyservers -- the same check Central performs.
-          # keyserver.ubuntu.com, not keys.openpgp.org: the latter strips
-          # unverified user IDs from its lookup response, and gpg skips
-          # a key with no user ID on import.
-          GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
-          curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x0F8E6D2041C26B99" | gpg --import
-          for f in spectro-kotlin-0.2.0.aar spectro-kotlin-0.2.0-sources.jar spectro-kotlin-0.2.0-javadoc.jar spectro-kotlin-0.2.0.pom spectro-kotlin-0.2.0.module; do
-            gpg --verify "$PUB/$f.asc" "$PUB/$f" || { echo "bad signature: $f.asc"; exit 1; }
-          done
-          echo "OK: all artifacts present and signatures verify"
+          if [ "$SIGNED" = "true" ]; then
+            for f in "${files[@]}"; do
+              test -f "$PUB/$f.asc" || { echo "::error::missing signature: $f.asc"; exit 1; }
+            done
+            # Verify each signature against the public key as
+            # published on the keyservers -- the same check Central
+            # performs. keyserver.ubuntu.com, not keys.openpgp.org:
+            # the latter strips unverified user IDs from its lookup
+            # response, and gpg skips a key with no user ID on import.
+            GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
+            chmod 700 "$GNUPGHOME"
+            curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x0F8E6D2041C26B99" | gpg --batch --quiet --import
+            for f in "${files[@]}"; do
+              gpg --batch --verify "$PUB/$f.asc" "$PUB/$f" 2>/dev/null \
+                || { echo "::error::bad signature: $f.asc"; exit 1; }
+            done
+            echo "OK: all artifacts present and signatures verify"
+          else
+            echo "OK: all artifacts present (unsigned dry run)"
+          fi
 
       - name: Upload deployment to Maven Central
-        if: github.event_name == 'push'
+        if: env.DRY_RUN != 'true'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -118,12 +219,15 @@ jobs:
         run: ./gradlew :library:publishToMavenCentral
 
       - name: Publish GitHub Release
-        if: github.event_name == 'push'
+        if: env.DRY_RUN != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release create "$TAG_NAME" \
-            --generate-notes \
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-file release-notes.md \
             library/build/outputs/aar/library-release.aar
+          echo "Deployment uploaded to Maven Central. Publish it by hand in the Central Portal to complete the release -- see RELEASING.md"

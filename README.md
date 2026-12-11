@@ -42,7 +42,7 @@ With no endpoint configured, init still succeeds: spans and logs print to Logcat
 | `build-logic/` | Convention plugins (AGP markers and the Compose BOM are pinned here, not in the version catalog) |
 | `gradle/libs.versions.toml` | Version catalog for everything else |
 | `scripts/` | `rename.sh`, `check-prereqs.sh`, `check-version-pins.sh` |
-| `.github/workflows/` | One workflow per stage (`check`, `test`, `build`) + Dependabot weekly |
+| `.github/workflows/` | `ci.yml` (Lint / Test / Build), weekly `audit.yml`, tag-driven `release.yml` + Dependabot weekly |
 
 ## Requirements
 
@@ -236,7 +236,7 @@ telemetry.reset()
 telemetry.shutdown()
 ```
 
-98 JVM unit tests cover the library (`just test`); the sample's instrumented test runs the same behaviour on the emulator (`./gradlew :sample:connectedDebugAndroidTest`, locally only). Relay mode is covered against a fake relay (MockWebServer) in `RelayModeTest` and `RelayIntegrationTest`, including the slow retry tests (tagged `slow`).
+104 JVM unit tests cover the library (`just test`); the sample's instrumented test runs the same behaviour on the emulator (`./gradlew :sample:connectedDebugAndroidTest`, locally only). Relay mode is covered against a fake relay (MockWebServer) in `RelayModeTest` and `RelayIntegrationTest`, including the slow retry tests (tagged `slow`).
 
 ## Known SDK gaps (OTel Kotlin 0.11.0)
 
@@ -264,11 +264,10 @@ uploads a signed deployment on every `v*` tag. Releases are manual:
 the deployment sits in the Central Portal until it is published
 there by hand. See `RELEASING.md` for the full setup — namespace
 verification, the signing key, the Portal user token, and how to cut
-a release. 0.1.0 is LIVE on Maven Central since 2026-12-10
-20:08 WIB:
+a release. 0.2.0 is LIVE on Maven Central since 2026-12-11:
 
 ```kotlin
-implementation("tech.auricvex.spectro:spectro-kotlin:0.1.0")
+implementation("tech.auricvex.spectro:spectro-kotlin:0.2.0")
 ```
 
 The verified namespace is the root `tech.auricvex` (DNS TXT on

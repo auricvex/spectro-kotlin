@@ -1,0 +1,90 @@
+name: CI
+
+# One consolidated workflow instead of one file per stage: GitHub bills
+# per job rounded up to the minute, so many tiny jobs cost far more quota
+# than the compute they use. Three jobs cover everything: Lint, Test, Build.
+#
+# Each job restores the shared Gradle cache (dependencies, wrapper, and the
+# local build cache). Only main writes it — PRs restore read-only so they
+# cannot evict it from the 10 GB cache quota. Configuration cache is on:
+# the build is verified to store and reuse it, so no --no-configuration-cache.
+# No sdkmanager step: AGP downloads the pinned SDK platform/build-tools on
+# the runner, as in android-jetpack-compose-template.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "*.md"
+      - "**/*.md"
+      - "LICENSE*"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "*.md"
+      - "**/*.md"
+      - "LICENSE*"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same branch — saves minutes, avoids races.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: gradle/actions/wrapper-validation@v6
+      - run: ./scripts/check-version-pins.sh
+      - run: ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck :library:apiCheck
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - run: ./gradlew :library:testDebugUnitTest
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - run: ./gradlew :library:assembleRelease :sample:assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: library-release-aar
+          path: library/build/outputs/aar/library-release.aar

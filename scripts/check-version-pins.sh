@@ -4,7 +4,7 @@
 # the [versions] entries in gradle/libs.versions.toml only mirror them
 # for Dependabot surface. A Dependabot PR that bumps only the catalog
 # changes nothing and silently drifts -- this script fails on mismatch.
-# Run by `just ci` (check-pins) and the CI Check workflow.
+# Run by `just ci` (check-pins) and the CI Lint job.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -66,5 +66,14 @@ check "buildtool-commons-lang3" "$(toml_version buildtool-commons-lang3)" "$BL" 
     "org.apache.commons:commons-lang3:"
 check "buildtool-httpclient" "$(toml_version buildtool-httpclient)" "$BL" \
     "org.apache.httpcomponents:httpclient:"
+# jackson is forced in build-logic and, for Dokka's runtime, in the
+# library convention plugin; guard both literals.
+check "buildtool-jackson" "$(toml_version buildtool-jackson)" "$BL" \
+    "com.fasterxml.jackson.core:jackson-core:" \
+    "com.fasterxml.jackson.core:jackson-databind:"
+check "buildtool-jackson" "$(toml_version buildtool-jackson)" \
+    build-logic/convention/src/main/kotlin/auricvex.android.library.gradle.kts \
+    "com.fasterxml.jackson.core:jackson-core:" \
+    "com.fasterxml.jackson.core:jackson-databind:"
 
 exit "$fail"

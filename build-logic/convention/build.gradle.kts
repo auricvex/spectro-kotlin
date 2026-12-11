@@ -48,6 +48,11 @@ configurations.configureEach {
             "org.jdom:jdom2:2.0.6.1",
             "org.apache.commons:commons-lang3:3.22.0",
             "org.apache.httpcomponents:httpclient:4.5.14",
+            "com.fasterxml.jackson.core:jackson-core:2.22.3",
+            "com.fasterxml.jackson.core:jackson-databind:2.22.3",
+            "com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.22.3",
+            "com.fasterxml.jackson.module:jackson-module-kotlin:2.22.3",
+            "com.fasterxml.jackson:jackson-bom:2.22.3",
         )
     }
 }

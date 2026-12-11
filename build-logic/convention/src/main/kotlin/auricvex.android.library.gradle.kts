@@ -138,3 +138,20 @@ configurations.named("androidLintTool") {
         )
     }
 }
+
+// Dokka's HTML generator runtime resolves jackson at the version Dokka
+// was built against; force the patched line (the weekly Audit
+// workflow flags the old one). Build tooling only -- nothing here
+// ships in the AAR. Keep in step with buildtool-jackson in the
+// version catalog.
+configurations.configureEach {
+    resolutionStrategy {
+        force(
+            "com.fasterxml.jackson.core:jackson-core:2.22.3",
+            "com.fasterxml.jackson.core:jackson-databind:2.22.3",
+            "com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.22.3",
+            "com.fasterxml.jackson.module:jackson-module-kotlin:2.22.3",
+            "com.fasterxml.jackson:jackson-bom:2.22.3",
+        )
+    }
+}

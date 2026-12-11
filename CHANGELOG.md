@@ -8,6 +8,17 @@ for the Kotlin API surface.
 
 ## [Unreleased]
 
+### Changed
+
+- Build/CI synced with android-library-template: consolidated
+  `ci.yml` (Lint / Test / Build, shared Gradle cache written only by
+  main, docs-only paths ignored), weekly OSV-Scanner `audit.yml`,
+  release workflow now parses coordinates from `library/build.gradle.kts`
+  (tag must match, changelog section required and used as release
+  notes, dry-run dispatch with version input), and the Jackson
+  build-tooling pin moved to 2.22.3. No library API or behaviour
+  change.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

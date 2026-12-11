@@ -1,6 +1,6 @@
 # Releasing spectro-kotlin to Maven Central
 
-Coordinates: `tech.auricvex.spectro:spectro-kotlin:0.1.0` (see
+Coordinates: `tech.auricvex.spectro:spectro-kotlin:0.2.0` (see
 `coordinates()` in `library/build.gradle.kts`). Publishing uses the
 vanniktech gradle-maven-publish plugin 0.37.0 against the Central
 Portal (OSSRH is dead; there is no staging repository any more).
@@ -12,9 +12,8 @@ release is deliberately not enabled.
 
 Done already (2026-12-10): the GPG key, its publication on the
 keyservers, the three signing secrets (below), the Central Portal
-account, the namespace, and the Portal user token. 0.1.0 is LIVE
-on Maven Central since 2026-12-10 20:08 WIB (tag `v0.1.0`,
-Release workflow green).
+account, the namespace, and the Portal user token. 0.1.0 went
+LIVE on Maven Central 2026-12-10 and 0.2.0 on 2026-12-11.
 
 - Central Portal account + namespace `tech.auricvex` (ROOT,
   verified 2026-12-10): account at central.sonatype.com (signed
@@ -63,17 +62,28 @@ committed, logged, or pasted into a file in this repo.
 
 ## Cutting a release
 
-```sh
-# 1. Bump the version in coordinates() + CHANGELOG, commit, push to main.
-# 2. Tag and push:
-git tag v0.1.0 && git push origin v0.1.0
-```
+1. Bump the version in `coordinates(...)` in
+   `library/build.gradle.kts`.
+2. Move the `CHANGELOG.md` Unreleased entries into a new
+   `## [<version>] - <date>` section. The section is required — the
+   workflow fails without it — and becomes the GitHub Release notes.
+3. Commit, then tag and push:
 
-That runs `.github/workflows/release.yml`: the check gate (lint,
-detekt, ktlint, apiCheck, unit tests), a signed `publishToMavenLocal`
-whose artifacts and GPG signatures are verified against the public
-key on the keyservers, then `publishToMavenCentral`, then a GitHub
-Release with the AAR attached.
+   ```sh
+   git tag v<version>
+   git push origin main v<version>
+   ```
+
+That runs `.github/workflows/release.yml`: it verifies the tag
+matches the `coordinates()` version (parsed from
+`library/build.gradle.kts`, never hardcoded in the workflow), runs
+the check gate (version-pin guard, lint, detekt, ktlint, apiCheck,
+unit tests), a signed `publishToMavenLocal` whose artifacts and GPG
+signatures are verified against the public key on the keyservers,
+then `publishToMavenCentral`, then a GitHub Release with the
+changelog section as notes and the AAR attached. Published versions
+are immutable on Central: a mistake means a new patch version, never
+a re-upload.
 
 ```sh
 # 3. In the Central Portal (central.sonatype.com -> Deployments),
@@ -83,10 +93,13 @@ Release with the AAR attached.
 
 ## Dry run (no Central upload)
 
-Actions -> Release -> Run workflow, `dry_run=true`. Runs the gate
-and the signed local publication with signature verification, and
-stops. Use it after any change to the publishing setup, before
-tagging a real release.
+Actions -> Release -> Run workflow, with `version=<version>` and
+`dry_run=true` (or `gh workflow run Release --ref main -f
+version=<version> -f dry_run=true`). Runs everything except the
+Central upload and the GitHub Release. With the signing secrets
+present it verifies real signatures; without them it publishes
+unsigned to Maven Local and warns. Use it after any change to the
+publishing setup, before tagging a real release.
 
 ## Local testing
 
@@ -95,7 +108,7 @@ tagging a real release.
 ```
 
 Consumers add `mavenLocal()` and
-`implementation("tech.auricvex.spectro:spectro-kotlin:0.1.0")`.
+`implementation("tech.auricvex.spectro:spectro-kotlin:0.2.0")`.
 To test signing locally, pass the key via Gradle properties (never
 commit them):
 `~/.gradle/gradle.properties` with `signingInMemoryKey`,
