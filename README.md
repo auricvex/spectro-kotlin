@@ -8,7 +8,7 @@ This is the Kotlin/Android port of [spectro](https://github.com/auricvex/spectro
 
 ```kotlin
 val guard = Spectro.init {
-    serviceName = "family-hub"          // required, never hardcoded
+    serviceName = "example-app"         // required, never hardcoded
     serviceVersion = "1.0.0"
     environment = "production"
     endpoint = "https://otel.example.com:4318"
@@ -63,7 +63,7 @@ Run `./scripts/check-prereqs.sh` to verify the host, or `just setup`.
 | `environment` | `null` | Reported as `deployment.environment.name` |
 | `endpoint` | `null` | OTLP/HTTP base URL; `null` means console-only |
 | `tracesEndpoint` / `logsEndpoint` | `endpoint` | Per-signal endpoints; a signal with its own endpoint exports on its own |
-| `relay` | `null` | Relay mode: `relay { baseUrl, tokenProvider, maxExportBatchSize }`; mutually exclusive with `endpoint` / `tracesEndpoint` / `logsEndpoint` / `bearerToken`. See [Relay mode](#relay-mode-family-hub-otlp-relay) |
+| `relay` | `null` | Relay mode: `relay { baseUrl, tokenProvider, maxExportBatchSize }`; mutually exclusive with `endpoint` / `tracesEndpoint` / `logsEndpoint` / `bearerToken`. See [Relay mode](#relay-mode) |
 | `bearerToken` | `null` | `Authorization: Bearer …` on every export |
 | `headers` | `{}` | Extra headers on every export |
 | `timeoutMs` | `10000` | HTTP export request timeout |
@@ -98,7 +98,7 @@ sampler = "parentbased_traceidratio"
 sampler_arg = 0.25
 
 [relay]
-base_url = "https://hub.auricvex.tech"
+base_url = "https://relay.example.com"
 
 [redaction]
 mode = "standard"
@@ -131,7 +131,7 @@ The sampler can only see a span at creation, when its status, duration, and resp
 
 ## Propagation
 
-W3C TraceContext + Baggage by default (`traceparent` / `tracestate` + `baggage` headers). `Propagation.B3` adds B3 single-header for legacy hops. The OkHttp interceptor (below) is what makes this real app → server: the Family Hub server already extracts `traceparent`, so a span started in the app continues on the server.
+W3C TraceContext + Baggage by default (`traceparent` / `tracestate` + `baggage` headers). `Propagation.B3` adds B3 single-header for legacy hops. The OkHttp interceptor (below) is what makes this real app → server: when your server extracts `traceparent`, a span started in the app continues on the server.
 
 ## Logs
 
@@ -160,15 +160,15 @@ metrics.longHistogram("request_duration_ms", unit = "ms").record(120)
 
 `Guard.diagnostics()` is the shutdown-diagnostics snapshot: export errors (capped at 100), spans dropped by drop rules, spans rescued by keep rules, attributes redacted. (`droppedByBatchQueue` is always 0 on SDK 0.11.0 — the SDK exposes no batch-queue drop counter.)
 
-## Relay mode (Family Hub OTLP relay)
+## Relay mode
 
-An Android app cannot hold an OTLP credential: anything shipped in the APK can be extracted, so a Grafana token embedded in the app is public the moment it ships. Relay mode sends traces and logs to a relay running inside the Family Hub server instead of directly to an OTLP endpoint. The server validates the per-device Family Hub access token, enforces per-device limits, and forwards the batch to Grafana with the server-side token. The Grafana token never leaves the server.
+An Android app cannot hold an OTLP credential: anything shipped in the APK can be extracted, so a Grafana token embedded in the app is public the moment it ships. Relay mode sends traces and logs to a relay running on your server instead of directly to an OTLP endpoint. The server validates the per-device access token, enforces per-device limits, and forwards the batch to Grafana with the server-side token. The Grafana token never leaves the server.
 
 ```kotlin
 val guard = Spectro.init {
-    serviceName = "family-hub"
+    serviceName = "example-app"
     relay {
-        baseUrl = "https://hub.auricvex.tech"
+        baseUrl = "https://relay.example.com"
         tokenProvider = object : TokenProvider {
             override suspend fun provideToken(): String? =
                 tokenRepository.currentToken()
@@ -197,7 +197,7 @@ Relay mode uses the stock OTLP exporter, configured differently (endpoint, per-r
 
 Two things are still open, stated plainly rather than papered over:
 
-- **DPoP is required.** The relay requires a fresh `DPoP` proof header on every request: a DPoP-bound token presented without a valid proof is rejected with 401, exactly like a bad token, because a token without its proof is a stolen token. The proof is signed by the app with the device key — the library never generates proofs and never sees the key. A missing proof (null return, timeout, or throw from `provideDpopProof`, or an implementation that leaves the default in place) means the batch goes out with `Authorization` only and is dropped by the relay. There is no fallback that strips DPoP, no retry without a proof, and no way for the library to hold a batch back — the stock exporter sends whatever the headers supplier returns. A missing proof is visible only as absent telemetry, as `dpopProofNulls` / `dpopProofTimeouts` / `dpopProofThrows` in `Guard.diagnostics()`, and as auth rejections in the server-side relay stats. Do not ship relay mode to the Family Hub app until the end-to-end check against the real relay has passed.
+- **DPoP is required.** The relay requires a fresh `DPoP` proof header on every request: a DPoP-bound token presented without a valid proof is rejected with 401, exactly like a bad token, because a token without its proof is a stolen token. The proof is signed by the app with the device key — the library never generates proofs and never sees the key. A missing proof (null return, timeout, or throw from `provideDpopProof`, or an implementation that leaves the default in place) means the batch goes out with `Authorization` only and is dropped by the relay. There is no fallback that strips DPoP, no retry without a proof, and no way for the library to hold a batch back — the stock exporter sends whatever the headers supplier returns. A missing proof is visible only as absent telemetry, as `dpopProofNulls` / `dpopProofTimeouts` / `dpopProofThrows` in `Guard.diagnostics()`, and as auth rejections in the server-side relay stats. Do not ship relay mode in a consumer app until the end-to-end check against the real relay has passed.
 - **Queue-full policy deviates from the relay contract.** When the batch processor's bounded queue (default 2,048) is full, the SDK drops the newest record, not the oldest — verified from the SDK 0.11.0 source (`BatchTelemetryProcessor` drops on `trySend` when full). The relay contract wants oldest-dropped-first. The deviation is accepted in v1 (a 2,048-deep queue makes full-queue drops rare) and documented here; a custom processor is v1.1 scope, not v1.
 
 ## OkHttp interceptor
@@ -247,9 +247,9 @@ Found by reading the 0.11.0 sources, not by guessing — spectro wraps the SDK, 
 - **Custom samplers cannot be written from public API** — the sampling-result implementation is internal, so rule-based sampling uses the SDK's composable samplers plus the span processor for end-time rules.
 - **No OTLP compression option; no skip-verify** — `configureTls` covers a custom CA and mTLS only. Deliberate: a local collector with a self-signed certificate gets a CA file, not a bypass.
 - **No batch-queue drop counter** — `droppedByBatchQueue` is always 0.
-- **Batch-queue drops lose the newest record, not the oldest** — the SDK's bounded channel drops on `trySend` when full (verified from the 0.11.0 source). The relay contract wants oldest-dropped-first; the deviation is accepted in relay v1 (see [Relay mode](#relay-mode-family-hub-otlp-relay)).
+- **Batch-queue drops lose the newest record, not the oldest** — the SDK's bounded channel drops on `trySend` when full (verified from the 0.11.0 source). The relay contract wants oldest-dropped-first; the deviation is accepted in relay v1 (see [Relay mode](#relay-mode)).
 - **Unit-test variant quirk** — AGP resolves KMP dependencies to their `-android` AAR variants on the JVM unit-test classpath, and the SDK's Android clock calls `android.os.SystemClock`, which throws "not mocked" on plain JVM. The library substitutes every `io.opentelemetry.kotlin` module with its `-jvm` artifact for unit tests only (see `library/build.gradle.kts`); the main build and the published POM keep the `-android` variants. Downstream consumers need the same substitution in their own unit-test configurations if their JVM tests touch `TestTelemetry` (or any OTel Kotlin API).
-- **Kotlin version for consumers** — the library is built with Kotlin 2.5.0, and a consumer on Kotlin 2.4.20 (AGP 9.5.3 + the Compose plugin 2.4.20, the Family Hub shape) compiles and passes against it: the 2.4.20 compiler reads 2.5.0 metadata. Verified 2026-12-10 with a minimal 2.4.20 consumer (1 test, green). A consumer with no Kotlin plugin configured at all falls back to the compiler Gradle embeds (2.2.0), which cannot read 2.5.0 metadata — every real app configures a Kotlin version, so this only bites a bare project.
+- **Kotlin version for consumers** — the library is built with Kotlin 2.5.0, and a consumer on Kotlin 2.4.20 (AGP 9.5.3 + the Compose plugin 2.4.20, a typical consumer-app shape) compiles and passes against it: the 2.4.20 compiler reads 2.5.0 metadata. Verified 2026-12-10 with a minimal 2.4.20 consumer (1 test, green). A consumer with no Kotlin plugin configured at all falls back to the compiler Gradle embeds (2.2.0), which cannot read 2.5.0 metadata — every real app configures a Kotlin version, so this only bites a bare project.
 - Trace flags on spans are `03` (sampled + random trace ID), not `01` — the SDK marks randomly generated trace IDs with the random bit.
 
 ## Publishing

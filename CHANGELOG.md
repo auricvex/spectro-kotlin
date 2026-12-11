@@ -12,11 +12,11 @@ for the Kotlin API surface.
 
 ### Added
 
-- Relay mode: send traces and logs through the Family Hub OTLP relay
+- Relay mode: send traces and logs through a server-side OTLP relay
   instead of directly to an OTLP endpoint, using the stock OTLP
   exporter. Configure with
-  `relay { baseUrl = "https://hub.auricvex.tech"; tokenProvider = ... }`.
-  The app's Family Hub device token authenticates each request; the
+  `relay { baseUrl = "https://relay.example.com"; tokenProvider = ... }`.
+  The app's device token authenticates each request; the
   Grafana token never leaves the server. Direct OTLP mode is unchanged.
   Note: with the stock exporter the client cannot observe relay response
   codes — a 401 drops the batch silently with no retry, a 429 is retried
@@ -51,11 +51,11 @@ for the Kotlin API surface.
 
 ### Known limitations
 
-- DPoP is TBC: relay mode sends plain `Authorization: Bearer`. Family
-  Hub tokens are DPoP-bound, but the relay's authenticator is not written
+- DPoP is TBC: relay mode sends plain `Authorization: Bearer`. Device
+  tokens are DPoP-bound, but the relay's authenticator is not written
   yet, so whether it requires a DPoP proof header cannot be confirmed
-  from code. If it does, relay mode to Family Hub is blocked pending a
-  follow-up spec — do not ship relay mode to the Family Hub app until the
+  from code. If it does, relay mode is blocked pending a
+  follow-up spec — do not ship relay mode in a consumer app until the
   end-to-end check against the real relay has passed.
 - When the batch processor's queue is full, the SDK drops the newest
   record, not the oldest — a deviation from the relay contract, accepted

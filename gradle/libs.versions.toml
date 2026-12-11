@@ -28,7 +28,7 @@ asm = "9.11.1"
 # exist on Maven Central (404); the init path is implementation +
 # exporters-otlp + exporters-core.
 otelKotlin = "0.11.0"
-# OkHttp 5.0.0 (matches Family Hub) for the tracing interceptor;
+# OkHttp 5.0.0 for the tracing interceptor;
 # kotlinx-coroutines 1.10.2 matches the OTel Kotlin SDK build;
 # lifecycle-process 2.9.3 for the background-flush helper.
 okhttp = "5.0.0"

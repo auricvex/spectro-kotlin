@@ -60,7 +60,7 @@ import java.io.IOException
  * allow_fields = ["user.email"]
  *
  * [relay]                                      # relay mode (base URL only)
- * base_url = "https://hub.auricvex.tech"       # the token provider is
+ * base_url = "https://relay.example.com"       # the token provider is
  *                                              # always code-supplied, via
  *                                              # relay { tokenProvider = ... }
  * ```

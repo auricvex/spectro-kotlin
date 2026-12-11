@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * ```kotlin
  * val guard = Spectro.init {
- *     serviceName = "family-hub"
+ *     serviceName = "example-app"
  *     serviceVersion = "1.0.0"
  *     environment = "production"
  *     endpoint = "https://otel.example.com:4318"

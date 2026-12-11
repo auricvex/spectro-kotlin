@@ -1,7 +1,7 @@
 package tech.auricvex.spectro
 
 /**
- * Supplies the current Family Hub device access token — and the fresh
+ * Supplies the current device access token — and the fresh
  * DPoP proof that must accompany it — for relay mode. The app owns
  * the token flow and holds the device signing key; the library only
  * asks for the current token and a proof for the request being made,
@@ -9,9 +9,9 @@ package tech.auricvex.spectro
  *
  * ```kotlin
  * Spectro.init {
- *     serviceName = "family-hub"
+ *     serviceName = "example-app"
  *     relay {
- *         baseUrl = "https://hub.auricvex.tech"
+ *         baseUrl = "https://relay.example.com"
  *         tokenProvider = object : TokenProvider {
  *             override suspend fun provideToken(): String? =
  *                 tokenRepository.currentToken()
@@ -53,7 +53,7 @@ package tech.auricvex.spectro
  */
 public fun interface TokenProvider {
     /**
-     * Returns the current Family Hub device access token, or null when
+     * Returns the current device access token, or null when
      * no token is available (e.g. the user is logged out). Called once
      * per export attempt by the SDK's headers supplier, including on
      * retries — a retried batch can pick up a rotated token.
@@ -79,7 +79,7 @@ public fun interface TokenProvider {
      * The default implementation returns null. That is a seam default,
      * not a fallback: with it, every batch is sent with `Authorization`
      * only and rejected by the relay with 401. Override this whenever
-     * relay mode is used against the Family Hub relay.
+     * relay mode is used against a relay that requires DPoP.
      */
     public suspend fun provideDpopProof(
         method: String,

@@ -303,7 +303,7 @@ class ConfigTest {
             name = "s"
 
             [relay]
-            base_url = "https://hub.auricvex.tech"
+            base_url = "https://relay.example.com"
             """.trimIndent(),
         )
         val config =
@@ -312,7 +312,7 @@ class ConfigTest {
                 .apply {
                     relay { tokenProvider = TokenProvider { "tok-1" } }
                 }.build()
-        assertEquals("https://hub.auricvex.tech", config.relay?.baseUrl)
+        assertEquals("https://relay.example.com", config.relay?.baseUrl)
         assertEquals(256, config.relay?.maxExportBatchSize)
         assertNull(config.endpoint)
     }
@@ -322,7 +322,7 @@ class ConfigTest {
         @TempDir dir: File,
     ) {
         val file = File(dir, "spectro.toml")
-        file.writeText("[service]\nname = \"s\"\n\n[relay]\nbase_url = \"https://hub.auricvex.tech\"\n")
+        file.writeText("[service]\nname = \"s\"\n\n[relay]\nbase_url = \"https://relay.example.com\"\n")
         assertThrows(SpectroError.InvalidConfig::class.java) {
             ConfigBuilder().fromFile(file.absolutePath).build()
         }
@@ -342,7 +342,7 @@ class ConfigTest {
             endpoint = "http://localhost:4318"
 
             [relay]
-            base_url = "https://hub.auricvex.tech"
+            base_url = "https://relay.example.com"
             """.trimIndent(),
         )
         assertThrows(SpectroError.InvalidConfig::class.java) {
@@ -386,7 +386,7 @@ class ConfigTest {
     ) {
         val file = File(dir, "spectro.toml")
         file.writeText(
-            "[service]\nname = \"s\"\n\n[relay]\nbase_url = \"https://hub.auricvex.tech\"\n" +
+            "[service]\nname = \"s\"\n\n[relay]\nbase_url = \"https://relay.example.com\"\n" +
                 "token_provider = \"tok-1\"\n",
         )
         val error =

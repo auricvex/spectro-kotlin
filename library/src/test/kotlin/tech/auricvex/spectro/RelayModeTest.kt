@@ -539,11 +539,11 @@ class RelayModeTest {
             spectroConfig {
                 serviceName = "s"
                 relay {
-                    baseUrl = "https://hub.auricvex.tech"
+                    baseUrl = "https://relay.example.com"
                     tokenProvider = TokenProvider { "tok-1" }
                 }
             }
-        assertEquals("https://hub.auricvex.tech", config.relay?.baseUrl)
+        assertEquals("https://relay.example.com", config.relay?.baseUrl)
         assertEquals(256, config.relay?.maxExportBatchSize)
         assertEquals(RelayConfig.DEFAULT_MAX_EXPORT_BATCH_SIZE, config.relay?.maxExportBatchSize)
         assertNull(config.endpoint)
@@ -555,11 +555,11 @@ class RelayModeTest {
             spectroConfig {
                 serviceName = "s"
                 relay {
-                    baseUrl = "https://hub.auricvex.tech/"
+                    baseUrl = "https://relay.example.com/"
                     tokenProvider = TokenProvider { "tok-1" }
                 }
             }
-        assertEquals("https://hub.auricvex.tech", config.relay?.baseUrl)
+        assertEquals("https://relay.example.com", config.relay?.baseUrl)
     }
 
     @Test
@@ -570,7 +570,7 @@ class RelayModeTest {
                     serviceName = "s"
                     endpoint = "https://otel.example.com:4318"
                     relay {
-                        baseUrl = "https://hub.auricvex.tech"
+                        baseUrl = "https://relay.example.com"
                         tokenProvider = TokenProvider { "tok-1" }
                     }
                 }
@@ -585,7 +585,7 @@ class RelayModeTest {
                 serviceName = "s"
                 tracesEndpoint = "https://otel.example.com:4318"
                 relay {
-                    baseUrl = "https://hub.auricvex.tech"
+                    baseUrl = "https://relay.example.com"
                     tokenProvider = TokenProvider { "tok-1" }
                 }
             }
@@ -599,7 +599,7 @@ class RelayModeTest {
                 serviceName = "s"
                 bearerToken = "direct-token"
                 relay {
-                    baseUrl = "https://hub.auricvex.tech"
+                    baseUrl = "https://relay.example.com"
                     tokenProvider = TokenProvider { "tok-1" }
                 }
             }
@@ -613,7 +613,7 @@ class RelayModeTest {
                 spectroConfig {
                     serviceName = "s"
                     relay {
-                        baseUrl = "https://hub.auricvex.tech"
+                        baseUrl = "https://relay.example.com"
                     }
                 }
             }
@@ -677,7 +677,7 @@ class RelayModeTest {
             spectroConfig {
                 serviceName = "s"
                 relay {
-                    baseUrl = "ftp://hub.auricvex.tech"
+                    baseUrl = "ftp://relay.example.com"
                     tokenProvider = TokenProvider { "tok-1" }
                 }
             }
@@ -692,7 +692,7 @@ class RelayModeTest {
                     spectroConfig {
                         serviceName = "s"
                         relay {
-                            baseUrl = "https://hub.auricvex.tech$suffix"
+                            baseUrl = "https://relay.example.com$suffix"
                             tokenProvider = TokenProvider { "tok-1" }
                         }
                     }
@@ -708,7 +708,7 @@ class RelayModeTest {
             spectroConfig {
                 serviceName = "s"
                 relay {
-                    baseUrl = "https://hub.auricvex.tech"
+                    baseUrl = "https://relay.example.com"
                     tokenProvider = TokenProvider { "tok-1" }
                     maxExportBatchSize = size
                 }
@@ -723,7 +723,7 @@ class RelayModeTest {
                 spectroConfig {
                     serviceName = "s"
                     relay {
-                        baseUrl = "https://hub.auricvex.tech"
+                        baseUrl = "https://relay.example.com"
                         tokenProvider = TokenProvider { "tok-1" }
                         maxExportBatchSize = size
                     }

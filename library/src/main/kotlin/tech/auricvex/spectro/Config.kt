@@ -49,7 +49,7 @@ public class SpectroConfig internal constructor(
      */
     public val logsEndpoint: String?,
     /**
-     * Relay mode: send traces and logs through the Family Hub OTLP
+     * Relay mode: send traces and logs through a server-side OTLP
      * relay at this base URL, authenticated per request by the token
      * provider (device token plus a fresh DPoP proof). Null means
      * direct OTLP mode. Mutually exclusive with [endpoint],
@@ -127,7 +127,7 @@ public class SpectroConfig internal constructor(
  * ```kotlin
  * val config = ConfigBuilder()
  *     .apply {
- *         serviceName = "family-hub"
+ *         serviceName = "example-app"
  *         serviceVersion = "1.0.0"
  *         environment = "production"
  *         endpoint = "https://otel.example.com:4318"
@@ -168,14 +168,14 @@ public class ConfigBuilder {
     internal var fileRelayBaseUrl: String? = null
 
     /**
-     * Configure relay mode: send traces and logs through the Family
-     * Hub OTLP relay instead of directly to an OTLP endpoint.
+     * Configure relay mode: send traces and logs through a
+     * server-side OTLP relay instead of directly to an OTLP endpoint.
      * Mutually exclusive with [endpoint], [tracesEndpoint],
      * [logsEndpoint] and [bearerToken] — setting both fails [build].
      *
      * ```kotlin
      * relay {
-     *     baseUrl = "https://hub.auricvex.tech"
+     *     baseUrl = "https://relay.example.com"
      *     tokenProvider = object : TokenProvider {
      *         override suspend fun provideToken(): String? =
      *             tokenRepository.currentToken()

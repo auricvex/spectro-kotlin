@@ -26,7 +26,7 @@ import java.util.zip.GZIPInputStream
  * This is the Kotlin twin of the Rust spec's fake-upstream
  * integration test: it asserts on what the client actually put on
  * the wire, including the gzip the relay now relies on. No live
- * Grafana or live Family Hub server is used.
+ * Grafana or live relay server is used.
  */
 class RelayIntegrationTest {
     private var server: MockWebServer? = null
