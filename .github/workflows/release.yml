@@ -90,8 +90,8 @@ jobs:
           ./gradlew :library:publishToMavenLocal
           # Version is hardcoded here; keep in step with coordinates()
           # in library/build.gradle.kts.
-          PUB="$HOME/.m2/repository/tech/auricvex/spectro/spectro-kotlin/0.1.0"
-          for f in spectro-kotlin-0.1.0.aar spectro-kotlin-0.1.0-sources.jar spectro-kotlin-0.1.0-javadoc.jar spectro-kotlin-0.1.0.pom spectro-kotlin-0.1.0.module; do
+          PUB="$HOME/.m2/repository/tech/auricvex/spectro/spectro-kotlin/0.2.0"
+          for f in spectro-kotlin-0.2.0.aar spectro-kotlin-0.2.0-sources.jar spectro-kotlin-0.2.0-javadoc.jar spectro-kotlin-0.2.0.pom spectro-kotlin-0.2.0.module; do
             test -f "$PUB/$f" || { echo "missing artifact: $f"; exit 1; }
             test -f "$PUB/$f.asc" || { echo "missing signature: $f.asc"; exit 1; }
           done
@@ -102,7 +102,7 @@ jobs:
           # a key with no user ID on import.
           GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
           curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x0F8E6D2041C26B99" | gpg --import
-          for f in spectro-kotlin-0.1.0.aar spectro-kotlin-0.1.0-sources.jar spectro-kotlin-0.1.0-javadoc.jar spectro-kotlin-0.1.0.pom spectro-kotlin-0.1.0.module; do
+          for f in spectro-kotlin-0.2.0.aar spectro-kotlin-0.2.0-sources.jar spectro-kotlin-0.2.0-javadoc.jar spectro-kotlin-0.2.0.pom spectro-kotlin-0.2.0.module; do
             gpg --verify "$PUB/$f.asc" "$PUB/$f" || { echo "bad signature: $f.asc"; exit 1; }
           done
           echo "OK: all artifacts present and signatures verify"
