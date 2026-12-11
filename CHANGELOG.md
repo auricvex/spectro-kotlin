@@ -51,12 +51,13 @@ for the Kotlin API surface.
 
 ### Known limitations
 
-- DPoP is TBC: relay mode sends plain `Authorization: Bearer`. Device
-  tokens are DPoP-bound, but the relay's authenticator is not written
-  yet, so whether it requires a DPoP proof header cannot be confirmed
-  from code. If it does, relay mode is blocked pending a
-  follow-up spec — do not ship relay mode in a consumer app until the
-  end-to-end check against the real relay has passed.
+- The library never generates DPoP proofs: the host app supplies a
+  fresh proof per batch via
+  `TokenProvider.provideDpopProof(method, url)`, signed with the
+  device key. A missing proof (null, timeout, or throw) means the
+  batch is sent with `Authorization: Bearer` only and the relay
+  rejects it with 401 — there is no fallback and no retry without a
+  proof.
 - When the batch processor's queue is full, the SDK drops the newest
   record, not the oldest — a deviation from the relay contract, accepted
   in v1 and documented in the README.
