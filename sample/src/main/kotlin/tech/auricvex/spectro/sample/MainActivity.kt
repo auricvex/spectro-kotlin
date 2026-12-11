@@ -54,7 +54,17 @@ class MainActivity : ComponentActivity() {
                 environment = "development"
                 relay {
                     baseUrl = relayUrl
-                    tokenProvider = TokenProvider { "sample-smoke-token" }
+                    // Fixed smoke-test values, never real credentials:
+                    // the fake relay asserts on both headers.
+                    tokenProvider =
+                        object : TokenProvider {
+                            override suspend fun provideToken(): String? = "sample-smoke-token"
+
+                            override suspend fun provideDpopProof(
+                                method: String,
+                                url: String,
+                            ): String? = "sample-smoke-proof"
+                        }
                 }
             }
         } else {

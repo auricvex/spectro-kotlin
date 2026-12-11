@@ -146,9 +146,13 @@ public final class tech/auricvex/spectro/ConfigKt {
 }
 
 public final class tech/auricvex/spectro/DiagnosticsSnapshot {
-	public fun <init> (Ljava/util/List;JJJJJJJJ)V
-	public synthetic fun <init> (Ljava/util/List;JJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;JJJJJJJJJJJJ)V
+	public synthetic fun <init> (Ljava/util/List;JJJJJJJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
+	public final fun component10 ()J
+	public final fun component11 ()J
+	public final fun component12 ()J
+	public final fun component13 ()J
 	public final fun component2 ()J
 	public final fun component3 ()J
 	public final fun component4 ()J
@@ -157,9 +161,13 @@ public final class tech/auricvex/spectro/DiagnosticsSnapshot {
 	public final fun component7 ()J
 	public final fun component8 ()J
 	public final fun component9 ()J
-	public final fun copy (Ljava/util/List;JJJJJJJJ)Ltech/auricvex/spectro/DiagnosticsSnapshot;
-	public static synthetic fun copy$default (Ltech/auricvex/spectro/DiagnosticsSnapshot;Ljava/util/List;JJJJJJJJILjava/lang/Object;)Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public final fun copy (Ljava/util/List;JJJJJJJJJJJJ)Ltech/auricvex/spectro/DiagnosticsSnapshot;
+	public static synthetic fun copy$default (Ltech/auricvex/spectro/DiagnosticsSnapshot;Ljava/util/List;JJJJJJJJJJJJILjava/lang/Object;)Ltech/auricvex/spectro/DiagnosticsSnapshot;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDpopProofCalls ()J
+	public final fun getDpopProofNulls ()J
+	public final fun getDpopProofThrows ()J
+	public final fun getDpopProofTimeouts ()J
 	public final fun getDroppedByBatchQueue ()J
 	public final fun getDroppedByDropRule ()J
 	public final fun getExportErrors ()Ljava/util/List;
@@ -718,6 +726,11 @@ public final class tech/auricvex/spectro/TestTelemetry$Companion {
 }
 
 public abstract interface class tech/auricvex/spectro/TokenProvider {
+	public fun provideDpopProof (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun provideToken (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class tech/auricvex/spectro/TokenProvider$DefaultImpls {
+	public static fun provideDpopProof (Ltech/auricvex/spectro/TokenProvider;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

@@ -7,8 +7,8 @@ import java.net.URISyntaxException
  * Relay mode configuration: send traces and logs through the Family
  * Hub OTLP relay instead of directly to an OTLP endpoint, using the
  * stock OTLP exporter. The app's Family Hub device token
- * authenticates each request; the Grafana token never leaves the
- * server.
+ * authenticates each request, with a fresh DPoP proof per request;
+ * the Grafana token never leaves the server.
  *
  * Set from [ConfigBuilder] via [ConfigBuilder.relay]. Relay mode and
  * direct OTLP mode are mutually exclusive — setting both fails
@@ -22,7 +22,7 @@ public class RelayConfig internal constructor(
      * is rejected at build time.
      */
     public val baseUrl: String,
-    /** Supplies the current device access token per export attempt. */
+    /** Supplies the current device access token and a fresh DPoP proof per export attempt. */
     public val tokenProvider: TokenProvider,
     /**
      * Per-request span/log count cap in relay mode. Default 256: 512
@@ -50,7 +50,7 @@ public class RelayConfigBuilder {
     /** Relay base URL, e.g. `https://hub.auricvex.tech`. */
     public var baseUrl: String? = null
 
-    /** Supplies the current device access token per export attempt. Required. */
+    /** Supplies the current device access token and a fresh DPoP proof per export attempt. Required. */
     public var tokenProvider: TokenProvider? = null
 
     /** Per-request span/log count cap in relay mode. Default 256, range 1..2000. */

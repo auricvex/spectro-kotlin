@@ -22,9 +22,19 @@ for the Kotlin API surface.
   codes — a 401 drops the batch silently with no retry, a 429 is retried
   on the SDK's own schedule, and `partial_success` is not visible to the
   client. See the README's relay section.
-- Token-supply diagnostics in `Guard.diagnostics()`: provider calls,
-  null returns, timeouts, throws. There are no per-status relay
-  counters — the stock exporter gives the library none of those numbers.
+- DPoP proof per relay request: `TokenProvider.provideDpopProof(method, url)`
+  supplies a fresh RFC 9449 proof, sent as the `DPoP` header alongside
+  `Authorization` on every traces and logs batch. The relay requires it —
+  a token without a valid proof is rejected with 401, exactly like a bad
+  token. The proof is signed by the app with the device key; the library
+  never generates proofs. A missing proof (null, timeout, throw, or the
+  default implementation left in place) means the batch goes out with
+  `Authorization` only and is dropped by the relay — there is no fallback
+  that strips DPoP and no retry without a proof.
+- Token- and proof-supply diagnostics in `Guard.diagnostics()`: provider calls,
+  null returns, timeouts, throws, for the token and the proof separately.
+  There are no per-status relay counters — the stock exporter gives the
+  library none of those numbers.
 - TOML `[relay]` section (`base_url` only); the token provider is always
   code-supplied, never file-settable.
 - Relay-mode tests against a fake relay (MockWebServer): token injection

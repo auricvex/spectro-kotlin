@@ -15,10 +15,10 @@ import java.util.concurrent.atomic.AtomicLong
  * dropped by spectro's own drop rules, spans rescued by end-time
  * keep rules, and attributes redacted at span end.
  *
- * Relay mode adds token-supply counters only — the stock exporter
- * gives the library no per-request numbers, so there are no counters
- * for requests sent, batches accepted, or batches dropped by status.
- * A relay that answers 401/429/413 is silent on the client.
+ * Relay mode adds token- and proof-supply counters only — the stock
+ * exporter gives the library no per-request numbers, so there are no
+ * counters for requests sent, batches accepted, or batches dropped by
+ * status. A relay that answers 401/429/413 is silent on the client.
  */
 public data class DiagnosticsSnapshot(
     /** Export/shutdown errors the SDK reported, oldest first, capped at 100. */
@@ -46,6 +46,14 @@ public data class DiagnosticsSnapshot(
     public val tokenProviderTimeouts: Long = 0,
     /** Relay mode: times the provider threw (caught; degraded to an unauthenticated send). */
     public val tokenProviderThrows: Long = 0,
+    /** Relay mode: times the provider was asked for a DPoP proof (only when a token was returned). */
+    public val dpopProofCalls: Long = 0,
+    /** Relay mode: times the provider returned null for a proof (batch sent with Bearer only, relay 401s it). */
+    public val dpopProofNulls: Long = 0,
+    /** Relay mode: times the proof call timed out (5-second bound, shared with the token call). */
+    public val dpopProofTimeouts: Long = 0,
+    /** Relay mode: times the proof call threw (caught; batch sent with Bearer only). */
+    public val dpopProofThrows: Long = 0,
 )
 
 internal class Diagnostics(
@@ -60,6 +68,10 @@ internal class Diagnostics(
     private val tokenProviderNulls = AtomicLong(0)
     private val tokenProviderTimeouts = AtomicLong(0)
     private val tokenProviderThrows = AtomicLong(0)
+    private val dpopProofCalls = AtomicLong(0)
+    private val dpopProofNulls = AtomicLong(0)
+    private val dpopProofTimeouts = AtomicLong(0)
+    private val dpopProofThrows = AtomicLong(0)
 
     fun reportError(message: String) {
         synchronized(lock) {
@@ -107,6 +119,26 @@ internal class Diagnostics(
         tokenProviderThrows.incrementAndGet()
     }
 
+    /** Relay mode: the headers supplier asked the provider for a DPoP proof. */
+    fun countDpopProofCall() {
+        dpopProofCalls.incrementAndGet()
+    }
+
+    /** Relay mode: the provider returned null for a proof — no DPoP header on this request. */
+    fun countDpopProofNull() {
+        dpopProofNulls.incrementAndGet()
+    }
+
+    /** Relay mode: the proof call hit the 5-second bound. */
+    fun countDpopProofTimeout() {
+        dpopProofTimeouts.incrementAndGet()
+    }
+
+    /** Relay mode: the proof call threw — caught, no DPoP header on this request. */
+    fun countDpopProofThrow() {
+        dpopProofThrows.incrementAndGet()
+    }
+
     fun snapshot(): DiagnosticsSnapshot =
         synchronized(lock) {
             DiagnosticsSnapshot(
@@ -118,6 +150,10 @@ internal class Diagnostics(
                 tokenProviderNulls = tokenProviderNulls.get(),
                 tokenProviderTimeouts = tokenProviderTimeouts.get(),
                 tokenProviderThrows = tokenProviderThrows.get(),
+                dpopProofCalls = dpopProofCalls.get(),
+                dpopProofNulls = dpopProofNulls.get(),
+                dpopProofTimeouts = dpopProofTimeouts.get(),
+                dpopProofThrows = dpopProofThrows.get(),
             )
         }
 

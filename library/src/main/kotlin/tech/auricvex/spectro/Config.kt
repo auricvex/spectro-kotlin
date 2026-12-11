@@ -51,8 +51,9 @@ public class SpectroConfig internal constructor(
     /**
      * Relay mode: send traces and logs through the Family Hub OTLP
      * relay at this base URL, authenticated per request by the token
-     * provider. Null means direct OTLP mode. Mutually exclusive with
-     * [endpoint], [tracesEndpoint], [logsEndpoint] and [bearerToken].
+     * provider (device token plus a fresh DPoP proof). Null means
+     * direct OTLP mode. Mutually exclusive with [endpoint],
+     * [tracesEndpoint], [logsEndpoint] and [bearerToken].
      */
     public val relay: RelayConfig?,
     /** Bearer token sent as `Authorization: Bearer …` on every export. Null means none. */
@@ -175,7 +176,13 @@ public class ConfigBuilder {
      * ```kotlin
      * relay {
      *     baseUrl = "https://hub.auricvex.tech"
-     *     tokenProvider = TokenProvider { tokenRepository.currentToken() }
+     *     tokenProvider = object : TokenProvider {
+     *         override suspend fun provideToken(): String? =
+     *             tokenRepository.currentToken()
+     *
+     *         override suspend fun provideDpopProof(method: String, url: String): String? =
+     *             dpopSigner.proof(method, url)
+     *     }
      * }
      * ```
      */

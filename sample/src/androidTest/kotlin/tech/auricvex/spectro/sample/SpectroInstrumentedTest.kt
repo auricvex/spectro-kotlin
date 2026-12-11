@@ -148,6 +148,7 @@ class SpectroInstrumentedTest {
                         ?: error("no relay request after backgrounding")
                 assertEquals("/v1/traces", request.path)
                 assertEquals("Bearer sample-smoke-token", request.getHeader("Authorization"))
+                assertEquals("sample-smoke-proof", request.getHeader("DPoP"))
             } finally {
                 scenario.close()
             }
