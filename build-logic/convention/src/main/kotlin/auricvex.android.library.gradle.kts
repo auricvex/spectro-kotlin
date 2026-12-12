@@ -54,6 +54,10 @@ android {
             // never exposes an OTel type (and never forces the opt-in
             // on consumers); the opt-in lives here, not per file.
             optIn.add("io.opentelemetry.kotlin.ExperimentalApi")
+            // SPIKE: emit Kotlin 2.4 metadata so Hilt 2.61 (metadata
+            // cap 2.4.0) consumers can read spectro classes, while
+            // still compiling with the Kotlin 2.5.0 compiler.
+            freeCompilerArgs.add("-Xmetadata-version=2.4.0")
         }
         // Strict explicit API mode: every public declaration needs
         // an explicit visibility modifier and return type. This is

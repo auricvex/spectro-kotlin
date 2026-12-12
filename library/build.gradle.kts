@@ -57,7 +57,7 @@ android {
 // scripts/rename.sh), version the release version below — move them
 // together.
 mavenPublishing {
-    coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.2.0")
+    coordinates("tech.auricvex.spectro", "spectro-kotlin", "0.2.1-spike")
     pom {
         name = "Spectro Kotlin"
         description = "Modern, modular observability helpers for Kotlin/Android — traces, " +
